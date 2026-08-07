@@ -450,10 +450,55 @@
 	/* Payment method selection: re-fetch payment partial by soft page approach —
 	   reload payment panels when selection changes using a dedicated fragment update.
 	   For gateways with fields, swap selected panel visibility from server HTML. */
+	function syncFloatingLabels(root) {
+		qsa('.ssc-floating', root || document).forEach(function (wrap) {
+			var input = qs('.ssc-input, .ssc-select', wrap);
+			if (!input) {
+				return;
+			}
+			var filled = false;
+			if (input.tagName === 'SELECT') {
+				filled = !!input.value;
+			} else {
+				filled = !!(input.value && String(input.value).length);
+			}
+			wrap.classList.toggle('is-filled', filled);
+		});
+	}
+
+	document.addEventListener(
+		'focusin',
+		function (e) {
+			var wrap = e.target && e.target.closest ? e.target.closest('.ssc-floating') : null;
+			if (wrap) {
+				wrap.classList.add('is-focused');
+			}
+		},
+		true
+	);
+	document.addEventListener(
+		'focusout',
+		function (e) {
+			var wrap = e.target && e.target.closest ? e.target.closest('.ssc-floating') : null;
+			if (wrap) {
+				wrap.classList.remove('is-focused');
+				syncFloatingLabels(wrap.parentNode || document);
+			}
+		},
+		true
+	);
+	form.addEventListener('input', function () {
+		syncFloatingLabels(form);
+	});
+	form.addEventListener('change', function () {
+		syncFloatingLabels(form);
+	});
+
 	// Initial state
 	bindChoiceStyles();
 	toggleBillingFields();
 	syncBillingFromShipping();
+	syncFloatingLabels(document);
 	qsa('.ssc-payment-option').forEach(function (opt) {
 		var input = qs('.ssc-payment-method', opt);
 		var panel = qs('.ssc-payment-panel', opt);

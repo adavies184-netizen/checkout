@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, shopify, one-page checkout
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,11 @@ Yes. Available WooCommerce payment gateways are listed in the Payment section an
 Use the `ssc_footer_links` filter to add/remove links.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix broken layout caused by WooCommerce core CSS overriding the checkout
+* Inline checkout CSS/JS so styles cannot fail to load
+* Harden floating labels, fonts, and desktop two-column grid
 
 = 1.0.0 =
 * Initial release

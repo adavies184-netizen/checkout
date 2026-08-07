@@ -46,17 +46,16 @@ wp_enqueue_script( 'wc-address-i18n' );
 
 // Print queued scripts into our isolated document later via do_action fragments.
 ?><!DOCTYPE html>
-<html <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?> class="ssc-html">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, height=device-height" />
 	<meta name="robots" content="noindex, nofollow" />
 	<title><?php echo esc_html( sprintf( /* translators: %s store name */ __( 'Checkout - %s', 'shopify-style-checkout' ), $store_name ) ); ?></title>
-	<link rel="profile" href="https://gmpg.org/xfn/11" />
 	<style id="ssc-vars">
 		:root {
-			--ssc-accent: <?php echo esc_html( $accent ); ?>;
-			--ssc-accent-hover: color-mix(in srgb, <?php echo esc_html( $accent ); ?> 88%, #000);
+			--ssc-accent: <?php echo esc_html( $accent ? $accent : '#005BD1' ); ?>;
+			--ssc-accent-hover: #004db3;
 			--ssc-bg: #ffffff;
 			--ssc-bg-summary: #fafafa;
 			--ssc-bg-subdued: #f5f5f5;
@@ -67,20 +66,30 @@ wp_enqueue_script( 'wc-address-i18n' );
 			--ssc-radius: 5px;
 			--ssc-radius-lg: 8px;
 			--ssc-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
-			--ssc-shell: 106rem;
-			--ssc-main: 58rem;
-			--ssc-summary: 48rem;
 			--ssc-logo-max: <?php echo esc_html( (string) $logo_width ); ?>px;
 		}
 	</style>
-	<link rel="stylesheet" href="<?php echo esc_url( $css_url ); ?>?ver=<?php echo esc_attr( SSC_VERSION ); ?>" />
 	<?php
-	// Critical WC styles for gateway fields only — keep theme CSS out.
-	wp_print_styles( array( 'woocommerce-general', 'woocommerce-layout', 'select2' ) );
+	// Do NOT load woocommerce-general / layout — they break floating labels and the grid.
+	// Select2 is optional for gateway fields only.
+	if ( wp_style_is( 'select2', 'registered' ) || wp_style_is( 'select2', 'enqueued' ) ) {
+		wp_print_styles( 'select2' );
+	}
+
+	// Inline checkout CSS last so it always wins over plugin/theme CSS and cannot 404.
+	$ssc_css_path = SSC_PLUGIN_DIR . 'assets/css/checkout.css';
+	if ( is_readable( $ssc_css_path ) ) {
+		echo '<style id="ssc-checkout-css">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		// CSS file is controlled by us; echo raw stylesheet.
+		echo file_get_contents( $ssc_css_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		echo "\n</style>\n";
+	} else {
+		echo '<link rel="stylesheet" href="' . esc_url( $css_url ) . '?ver=' . esc_attr( SSC_VERSION ) . '" />';
+	}
 	?>
 	<?php do_action( 'ssc_checkout_head' ); ?>
 </head>
-<body class="ssc-checkout-body">
+<body class="ssc-checkout-body woocommerce-checkout">
 <div class="ssc-shell" id="ssc-shell">
 	<header class="ssc-header">
 		<div class="ssc-header-inner">
@@ -173,8 +182,8 @@ wp_enqueue_script( 'wc-address-i18n' );
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="email" class="ssc-input" name="billing_email" id="billing_email" autocomplete="email" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_email' ) ); ?>" placeholder=" " required />
-								<label for="billing_email"><?php esc_html_e( 'Email', 'shopify-style-checkout' ); ?></label>
 								<span class="ssc-field-icon ssc-help" title="<?php esc_attr_e( 'Order updates will be sent to this email.', 'shopify-style-checkout' ); ?>">?</span>
+								<label for="billing_email"><?php esc_html_e( 'Email', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
 						<?php if ( $settings->get( 'show_marketing_optin' ) ) : ?>
@@ -224,10 +233,10 @@ wp_enqueue_script( 'wc-address-i18n' );
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="text" class="ssc-input" name="shipping_address_1" id="shipping_address_1" autocomplete="shipping address-line1" value="<?php echo esc_attr( SSC_Checkout::get_value( 'shipping_address_1' ) ?: SSC_Checkout::get_value( 'billing_address_1' ) ); ?>" placeholder=" " required />
-								<label for="shipping_address_1"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
 								<span class="ssc-field-icon" aria-hidden="true">
 									<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
 								</span>
+								<label for="shipping_address_1"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
 
@@ -276,8 +285,8 @@ wp_enqueue_script( 'wc-address-i18n' );
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="tel" class="ssc-input" name="billing_phone" id="billing_phone" autocomplete="tel" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_phone' ) ); ?>" placeholder=" " />
-								<label for="billing_phone"><?php esc_html_e( 'Phone', 'shopify-style-checkout' ); ?></label>
 								<span class="ssc-field-icon ssc-help" title="<?php esc_attr_e( 'In case we need to contact you about your order.', 'shopify-style-checkout' ); ?>">?</span>
+								<label for="billing_phone"><?php esc_html_e( 'Phone', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
 
@@ -454,8 +463,24 @@ foreach ( $handles as $handle ) {
 		wp_print_scripts( $handle );
 	}
 }
+// Payment gateway scripts only — avoid full footer hooks that re-inject theme CSS.
 do_action( 'wp_print_footer_scripts' );
+
+// Re-assert checkout CSS after any late-printed stylesheets.
+if ( is_readable( $ssc_css_path ) ) {
+	echo '<style id="ssc-checkout-css-late">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo file_get_contents( $ssc_css_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	echo "\n</style>\n";
+}
+
+$ssc_js_path = SSC_PLUGIN_DIR . 'assets/js/checkout.js';
+if ( is_readable( $ssc_js_path ) ) {
+	echo '<script id="ssc-checkout-js">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo file_get_contents( $ssc_js_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	echo "\n</script>\n";
+} else {
+	echo '<script src="' . esc_url( $js_url ) . '?ver=' . esc_attr( SSC_VERSION ) . '"></script>';
+}
 ?>
-<script src="<?php echo esc_url( $js_url ); ?>?ver=<?php echo esc_attr( SSC_VERSION ); ?>"></script>
 </body>
 </html>
