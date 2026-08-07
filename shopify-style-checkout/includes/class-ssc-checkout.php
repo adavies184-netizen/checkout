@@ -58,32 +58,22 @@ class SSC_Checkout {
 	 * @param array $data     Posted data.
 	 */
 	public function save_checkout_meta( $order_id, $data = array() ) {
-		if ( ! empty( $_POST['ssc_marketing_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			update_post_meta( $order_id, '_ssc_marketing_optin', 'yes' );
-		}
-		if ( ! empty( $_POST['ssc_sms_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			update_post_meta( $order_id, '_ssc_sms_optin', 'yes' );
-		}
-		if ( ! empty( $_POST['ssc_custom_notice_ack'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			update_post_meta( $order_id, '_ssc_custom_notice_ack', 'yes' );
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
+		if ( ! $order ) {
+			return;
 		}
 
-		// HPOS-compatible update when available.
-		if ( function_exists( 'wc_get_order' ) ) {
-			$order = wc_get_order( $order_id );
-			if ( $order ) {
-				if ( ! empty( $_POST['ssc_marketing_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-					$order->update_meta_data( '_ssc_marketing_optin', 'yes' );
-				}
-				if ( ! empty( $_POST['ssc_sms_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-					$order->update_meta_data( '_ssc_sms_optin', 'yes' );
-				}
-				if ( ! empty( $_POST['ssc_custom_notice_ack'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-					$order->update_meta_data( '_ssc_custom_notice_ack', 'yes' );
-				}
-				$order->save();
-			}
+		if ( ! empty( $_POST['ssc_marketing_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$order->update_meta_data( '_ssc_marketing_optin', 'yes' );
 		}
+		if ( ! empty( $_POST['ssc_sms_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$order->update_meta_data( '_ssc_sms_optin', 'yes' );
+		}
+		if ( ! empty( $_POST['ssc_custom_notice_ack'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$order->update_meta_data( '_ssc_custom_notice_ack', 'yes' );
+		}
+
+		$order->save();
 	}
 
 	/**
