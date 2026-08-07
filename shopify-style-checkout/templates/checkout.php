@@ -46,9 +46,24 @@ wp_enqueue_script( 'woocommerce' );
 wp_enqueue_script( 'wc-country-select' );
 wp_enqueue_script( 'wc-address-i18n' );
 
+// Admin bar for logged-in users (store owners debugging checkout).
+$ssc_show_admin_bar = is_user_logged_in() && is_admin_bar_showing();
+if ( $ssc_show_admin_bar ) {
+	wp_enqueue_style( 'admin-bar' );
+	wp_enqueue_script( 'admin-bar' );
+	if ( function_exists( '_wp_admin_bar_init' ) ) {
+		_wp_admin_bar_init();
+	}
+}
+
+$body_classes = array( 'ssc-checkout-body', 'woocommerce-checkout' );
+if ( $ssc_show_admin_bar ) {
+	$body_classes[] = 'admin-bar';
+}
+
 // Print queued scripts into our isolated document later via do_action fragments.
 ?><!DOCTYPE html>
-<html <?php language_attributes(); ?> class="ssc-html">
+<html <?php language_attributes(); ?> class="ssc-html<?php echo $ssc_show_admin_bar ? ' admin-bar' : ''; ?>">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, height=device-height" />
@@ -74,10 +89,10 @@ wp_enqueue_script( 'wc-address-i18n' );
 	<?php
 	// Do NOT load woocommerce-general / layout — they break floating labels and the grid.
 	// Print gateway styles (PayPal Payment Plugins, Stripe, etc.) then our CSS on top.
-	$ssc_style_handles = array( 'select2', 'wc-ppcp-checkout-css', 'wc-ppcp-advanced-card-css', 'ppcp-checkout', 'ppcp-advanced-card' );
+	$ssc_style_handles = array( 'select2', 'admin-bar', 'dashicons', 'wc-ppcp-style', 'wc-ppcp-checkout-css', 'wc-ppcp-advanced-card-css', 'ppcp-checkout', 'ppcp-advanced-card' );
 	$wp_styles         = wp_styles();
 	foreach ( $wp_styles->queue as $handle ) {
-		if ( preg_match( '/ppcp|paypal|stripe|payment/i', $handle ) ) {
+		if ( preg_match( '/ppcp|paypal|stripe|payment|admin-bar|dashicons/i', $handle ) ) {
 			$ssc_style_handles[] = $handle;
 		}
 	}
@@ -88,19 +103,27 @@ wp_enqueue_script( 'wc-address-i18n' );
 		}
 	}
 
-	// Inline checkout CSS last so it always wins over plugin/theme CSS and cannot 404.
+	// Inline checkout CSS (once) so it cannot 404. Avoid reprinting after PPCP mounts iframes.
 	if ( is_readable( $ssc_css_path ) ) {
 		echo '<style id="ssc-checkout-css">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		// CSS file is controlled by us; echo raw stylesheet.
 		echo file_get_contents( $ssc_css_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		echo "\n</style>\n";
 	} else {
 		echo '<link rel="stylesheet" href="' . esc_url( $css_url ) . '?ver=' . esc_attr( SSC_VERSION ) . '" />';
 	}
+
+	if ( $ssc_show_admin_bar ) {
+		echo '<style id="ssc-admin-bar-offset">html.admin-bar{margin-top:32px !important}@media screen and (max-width:782px){html.admin-bar{margin-top:46px !important}}</style>';
+	}
 	?>
 	<?php do_action( 'ssc_checkout_head' ); ?>
 </head>
-<body class="ssc-checkout-body woocommerce-checkout">
+<body class="<?php echo esc_attr( implode( ' ', $body_classes ) ); ?>">
+<?php
+if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
+	wp_admin_bar_render();
+}
+?>
 <div class="ssc-shell" id="ssc-shell">
 	<header class="ssc-header">
 		<div class="ssc-header-inner">
@@ -448,12 +471,13 @@ foreach ( array_keys( $countries ) as $cc ) {
 }
 echo wp_json_encode(
 	array(
-		'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-		'wcAjaxUrl'   => WC_AJAX::get_endpoint( '%%endpoint%%' ),
-		'security'    => wp_create_nonce( 'ssc-checkout' ),
-		'checkoutUrl' => wc_get_checkout_url(),
-		'states'      => $states_map,
-		'i18n'        => array(
+		'ajaxUrl'              => admin_url( 'admin-ajax.php' ),
+		'wcAjaxUrl'            => WC_AJAX::get_endpoint( '%%endpoint%%' ),
+		'security'             => wp_create_nonce( 'ssc-checkout' ),
+		'updateOrderReviewNonce' => wp_create_nonce( 'update-order-review' ),
+		'checkoutUrl'          => wc_get_checkout_url(),
+		'states'               => $states_map,
+		'i18n'                 => array(
 			'processing'   => __( 'Processing…', 'shopify-style-checkout' ),
 			'payNow'       => __( 'Pay now', 'shopify-style-checkout' ),
 			'couponEmpty'  => __( 'Please enter a gift card or coupon code.', 'shopify-style-checkout' ),
@@ -466,23 +490,20 @@ echo wp_json_encode(
 </script>
 <script src="<?php echo esc_url( includes_url( 'js/jquery/jquery.min.js' ) ); ?>"></script>
 <?php
-// Print WC scripts needed for checkout processing / gateways.
+// Print ALL enqueued scripts (WC + Payment Plugins PPCP + admin-bar, etc.).
 $wp_scripts = wp_scripts();
-$handles    = array( 'underscore', 'jquery-blockui', 'js-cookie', 'woocommerce', 'wc-country-select', 'wc-address-i18n', 'wc-checkout', 'selectWoo', 'select2' );
-foreach ( $handles as $handle ) {
-	if ( isset( $wp_scripts->registered[ $handle ] ) ) {
-		wp_print_scripts( $handle );
+$printed    = array();
+$priority   = array( 'jquery', 'underscore', 'jquery-blockui', 'js-cookie', 'woocommerce', 'wc-country-select', 'wc-address-i18n', 'wc-checkout', 'selectWoo', 'select2' );
+foreach ( array_merge( $priority, $wp_scripts->queue ) as $handle ) {
+	if ( isset( $printed[ $handle ] ) || ! isset( $wp_scripts->registered[ $handle ] ) ) {
+		continue;
 	}
+	wp_print_scripts( $handle );
+	$printed[ $handle ] = true;
 }
-// Payment gateway scripts only — avoid full footer hooks that re-inject theme CSS.
-do_action( 'wp_print_footer_scripts' );
 
-// Re-assert checkout CSS after any late-printed stylesheets.
-if ( is_readable( $ssc_css_path ) ) {
-	echo '<style id="ssc-checkout-css-late">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo file_get_contents( $ssc_css_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-	echo "\n</style>\n";
-}
+// Prints localized PPCP asset data (wcPPCP / ppcp_card_data) and remaining footers.
+do_action( 'wp_print_footer_scripts' );
 
 if ( is_readable( $ssc_js_path ) ) {
 	echo '<script id="ssc-checkout-js">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

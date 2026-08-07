@@ -705,9 +705,26 @@ body.ssc-checkout-body .payment_box #ppcp-card-number,
 body.ssc-checkout-body .payment_box #ppcp-card-exp,
 body.ssc-checkout-body .payment_box #ppcp-card-cvv,
 body.ssc-checkout-body .payment_box #ppcp-card-name {
-	min-height: 28px !important;
+	min-height: 40px !important;
 	height: auto !important;
 	display: block !important;
+	position: relative !important;
+	pointer-events: auto !important;
+}
+
+/* PayPal hosted card field iframes must remain interactive */
+body.ssc-checkout-body .payment_box [id^="ppcp-card-"] iframe,
+body.ssc-checkout-body .payment_box .ppcp-card-field--container iframe {
+	width: 100% !important;
+	min-height: 40px !important;
+	height: 40px !important;
+	border: 0 !important;
+	display: block !important;
+	pointer-events: auto !important;
+	opacity: 1 !important;
+	position: relative !important;
+	visibility: visible !important;
+	z-index: 5 !important;
 }
 
 body.ssc-checkout-body .payment_box .paypal-buttons,

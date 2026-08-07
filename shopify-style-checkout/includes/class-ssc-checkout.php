@@ -45,10 +45,32 @@ class SSC_Checkout {
 		// Prefer classic checkout shortcode under the hood when themes use blocks.
 		add_action( 'wp', array( $this, 'disable_block_checkout_preferences' ), 1 );
 
-		// Hide theme chrome if something still renders inside the theme.
-		add_filter( 'show_admin_bar', array( $this, 'maybe_hide_admin_bar' ) );
+		// Payment Plugins for PayPal skips classic scripts on block-checkout pages.
+		// Ensure the page is treated as shortcode checkout so PPCP card fields load.
+		add_action( 'wp', array( $this, 'ensure_classic_checkout_context' ), 0 );
 
 		add_action( 'woocommerce_checkout_update_order_meta', array( $this, 'save_checkout_meta' ), 10, 2 );
+	}
+
+	/**
+	 * Make Payment Plugins / other gateways load classic checkout assets
+	 * even when the WP page still contains a Checkout block.
+	 */
+	public function ensure_classic_checkout_context() {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) {
+			return;
+		}
+		if ( ! SSC_Settings::instance()->get( 'enabled', 1 ) ) {
+			return;
+		}
+
+		global $post;
+		if ( $post instanceof \WP_Post && false === strpos( $post->post_content, '[woocommerce_checkout]' ) ) {
+			$post->post_content .= "\n[woocommerce_checkout]";
+		}
+
+		// Belts-and-braces for PPCP's enqueue gate.
+		add_filter( 'wc_ppcp_checkout_scripts', '__return_true' );
 	}
 
 	/**
@@ -123,19 +145,6 @@ class SSC_Checkout {
 	}
 
 	/**
-	 * Hide WP admin bar on the isolated checkout page.
-	 *
-	 * @param bool $show Current.
-	 * @return bool
-	 */
-	public function maybe_hide_admin_bar( $show ) {
-		if ( $this->should_takeover() ) {
-			return false;
-		}
-		return $show;
-	}
-
-	/**
 	 * Render the full Shopify-style checkout document and exit.
 	 */
 	public function maybe_render_checkout() {
@@ -151,13 +160,71 @@ class SSC_Checkout {
 		nocache_headers();
 		status_header( 200 );
 
+		// Critical: gateways (Payment Plugins for PayPal, etc.) enqueue on this hook.
+		// Our isolated template never calls wp_head(), so fire it manually first.
+		if ( ! did_action( 'wp_enqueue_scripts' ) ) {
+			do_action( 'wp_enqueue_scripts' );
+		}
+
+		// Default to the cheapest available rate when none chosen yet.
+		self::ensure_default_shipping_method();
+
 		// Ensure checkout packages / shipping are calculated.
 		if ( WC()->cart ) {
+			WC()->cart->calculate_shipping();
 			WC()->cart->calculate_totals();
 		}
 
 		include SSC_PLUGIN_DIR . 'templates/checkout.php';
 		exit;
+	}
+
+	/**
+	 * Pick the cheapest shipping rate when the session has no valid choice.
+	 */
+	public static function ensure_default_shipping_method() {
+		if ( ! WC()->cart || ! WC()->cart->needs_shipping() || ! WC()->session ) {
+			return;
+		}
+
+		$packages = WC()->shipping()->get_packages();
+		if ( empty( $packages ) ) {
+			WC()->cart->calculate_shipping();
+			$packages = WC()->shipping()->get_packages();
+		}
+
+		$chosen = WC()->session->get( 'chosen_shipping_methods', array() );
+		if ( ! is_array( $chosen ) ) {
+			$chosen = array();
+		}
+
+		$changed = false;
+		foreach ( $packages as $i => $package ) {
+			if ( empty( $package['rates'] ) || ! is_array( $package['rates'] ) ) {
+				continue;
+			}
+			$current = isset( $chosen[ $i ] ) ? $chosen[ $i ] : '';
+			if ( $current && isset( $package['rates'][ $current ] ) ) {
+				continue;
+			}
+			$cheapest_id   = '';
+			$cheapest_cost = null;
+			foreach ( $package['rates'] as $rate_id => $rate ) {
+				$cost = (float) $rate->get_cost() + (float) $rate->get_shipping_tax();
+				if ( null === $cheapest_cost || $cost < $cheapest_cost ) {
+					$cheapest_cost = $cost;
+					$cheapest_id   = $rate_id;
+				}
+			}
+			if ( $cheapest_id ) {
+				$chosen[ $i ] = $cheapest_id;
+				$changed      = true;
+			}
+		}
+
+		if ( $changed ) {
+			WC()->session->set( 'chosen_shipping_methods', $chosen );
+		}
 	}
 
 	/**

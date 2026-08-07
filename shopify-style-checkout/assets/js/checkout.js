@@ -95,17 +95,46 @@
 		}
 	}
 
-	function serializeForm() {
-		syncBillingFromShipping();
-		var data = new FormData(form);
-		data.append('security', cfg.security || '');
-		data.append('action', 'ssc_update_checkout');
+	function val(name) {
+		var el = qs('[name="' + name + '"]', form);
+		return el ? el.value : '';
+	}
 
-		// Explicit shipping methods (FormData can miss bracket names in some browsers).
+	function buildOrderReviewPayload() {
+		syncBillingFromShipping();
+		var shippingMethods = {};
 		qsa('input.ssc-shipping-method:checked', form).forEach(function (input) {
-			if (input.name) {
-				data.set(input.name, input.value);
+			// name like shipping_method[0]
+			var m = (input.name || '').match(/shipping_method\[(\d+)\]/);
+			if (m) {
+				shippingMethods[m[1]] = input.value;
 			}
+		});
+
+		var payment = qs('input[name="payment_method"]:checked', form);
+		var hasAddress = !!(val('shipping_country') && val('shipping_address_1') && (val('shipping_postcode') || val('shipping_city')));
+
+		var data = {
+			security: cfg.updateOrderReviewNonce || '',
+			payment_method: payment ? payment.value : '',
+			country: val('billing_country') || val('shipping_country'),
+			state: val('billing_state') || val('shipping_state'),
+			postcode: val('billing_postcode') || val('shipping_postcode'),
+			city: val('billing_city') || val('shipping_city'),
+			address: val('billing_address_1') || val('shipping_address_1'),
+			address_2: val('billing_address_2') || val('shipping_address_2'),
+			s_country: val('shipping_country'),
+			s_state: val('shipping_state'),
+			s_postcode: val('shipping_postcode'),
+			s_city: val('shipping_city'),
+			s_address: val('shipping_address_1'),
+			s_address_2: val('shipping_address_2'),
+			has_full_address: hasAddress ? 'true' : 'false',
+			post_data: window.jQuery ? window.jQuery(form).serialize() : ''
+		};
+
+		Object.keys(shippingMethods).forEach(function (i) {
+			data['shipping_method[' + i + ']'] = shippingMethods[i];
 		});
 
 		return data;
@@ -163,12 +192,12 @@
 			return;
 		}
 		var $ = window.jQuery;
+		// Only fire *updated* events here — `update_checkout` would start another request loop.
 		$(document.body).trigger('updated_checkout');
-		$(document.body).trigger('update_checkout');
 		$(document.body).trigger('payment_method_selected');
-		// Payment Plugins for PayPal listens for these.
 		$(document.body).trigger('wc_ppcp_update_checkout');
 		$(document).trigger('ppcp_checkout_updated');
+		$(document.body).trigger('wc-credit-card-form-init');
 	}
 
 	function syncPaymentBoxes() {
@@ -184,49 +213,141 @@
 		});
 	}
 
+	function applyFragments(fragments, opts) {
+		opts = opts || {};
+		if (!fragments) {
+			return;
+		}
+
+		if (fragments.ssc_summary_html) {
+			replaceSummaries(fragments.ssc_summary_html);
+		} else if (fragments['.ssc-summary']) {
+			replaceSummaries(fragments['.ssc-summary']);
+		}
+
+		if (fragments.ssc_mobile_total) {
+			var mt = document.getElementById('ssc-mobile-summary-total');
+			if (mt) {
+				mt.innerHTML = fragments.ssc_mobile_total;
+			}
+		} else if (fragments['#ssc-mobile-summary-total']) {
+			var mt2 = document.getElementById('ssc-mobile-summary-total');
+			if (mt2) {
+				mt2.innerHTML = fragments['#ssc-mobile-summary-total'];
+			}
+		}
+
+		if (!opts.skipShippingHtml) {
+			if (fragments.ssc_shipping_html) {
+				applyShippingMethodsHtml(fragments.ssc_shipping_html);
+			} else if (fragments['#ssc-shipping-methods']) {
+				applyShippingMethodsHtml(fragments['#ssc-shipping-methods']);
+			}
+		}
+
+		bindChoiceStyles();
+		syncPaymentBoxes();
+	}
+
 	function updateCheckout(opts) {
 		opts = opts || {};
 		var seq = ++updateSeq;
 		setUpdating(true);
-		var data = serializeForm();
 
-		fetch(cfg.ajaxUrl, {
+		var endpoint = (cfg.wcAjaxUrl || '').replace('%%endpoint%%', 'update_order_review');
+		var payload = buildOrderReviewPayload();
+
+		function done(fragments) {
+			if (seq !== updateSeq) {
+				return;
+			}
+			applyFragments(fragments || {}, opts);
+			if (window.jQuery) {
+				window.jQuery(document.body).trigger('updated_checkout', [{ fragments: fragments || {} }]);
+			}
+			triggerCheckoutEvents();
+		}
+
+		function failFallback() {
+			// Fallback to our admin-ajax endpoint if WC ajax fails.
+			var data = new FormData(form);
+			data.append('security', cfg.security || '');
+			data.append('action', 'ssc_update_checkout');
+			qsa('input.ssc-shipping-method:checked', form).forEach(function (input) {
+				if (input.name) {
+					data.set(input.name, input.value);
+				}
+			});
+			return fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: data })
+				.then(function (r) {
+					return r.json();
+				})
+				.then(function (res) {
+					if (res && res.success && res.data) {
+						done({
+							ssc_summary_html: res.data.summary_html,
+							ssc_shipping_html: res.data.shipping_html,
+							ssc_mobile_total: res.data.mobile_total
+						});
+					}
+				});
+		}
+
+		if (window.jQuery) {
+			window.jQuery
+				.ajax({
+					type: 'POST',
+					url: endpoint,
+					data: payload,
+					dataType: 'json',
+					xhrFields: { withCredentials: true }
+				})
+				.done(function (res) {
+					if (res && res.fragments) {
+						done(res.fragments);
+					} else {
+						failFallback();
+					}
+				})
+				.fail(function () {
+					failFallback();
+				})
+				.always(function () {
+					if (seq === updateSeq) {
+						setUpdating(false);
+					}
+				});
+			return;
+		}
+
+		// No jQuery — POST as form-urlencoded.
+		var body = Object.keys(payload)
+			.map(function (k) {
+				return encodeURIComponent(k) + '=' + encodeURIComponent(payload[k] == null ? '' : payload[k]);
+			})
+			.join('&');
+
+		fetch(endpoint, {
 			method: 'POST',
 			credentials: 'same-origin',
-			body: data
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				'X-Requested-With': 'XMLHttpRequest'
+			},
+			body: body
 		})
 			.then(function (r) {
 				return r.json();
 			})
 			.then(function (res) {
-				if (seq !== updateSeq) {
-					return;
+				if (res && res.fragments) {
+					done(res.fragments);
+				} else {
+					return failFallback();
 				}
-				if (!res || !res.success) {
-					return;
-				}
-				var payload = res.data || {};
-
-				// Avoid rewriting shipping radios when only the method changed —
-				// keeps selection snappy and prevents flicker.
-				if (payload.shipping_html && !opts.skipShippingHtml) {
-					applyShippingMethodsHtml(payload.shipping_html);
-				}
-				if (payload.summary_html) {
-					replaceSummaries(payload.summary_html);
-				}
-				if (payload.mobile_total) {
-					var mt = document.getElementById('ssc-mobile-summary-total');
-					if (mt) {
-						mt.innerHTML = payload.mobile_total;
-					}
-				}
-				bindChoiceStyles();
-				syncPaymentBoxes();
-				triggerCheckoutEvents();
 			})
 			.catch(function () {
-				/* silent — user can still submit */
+				return failFallback();
 			})
 			.finally(function () {
 				if (seq === updateSeq) {

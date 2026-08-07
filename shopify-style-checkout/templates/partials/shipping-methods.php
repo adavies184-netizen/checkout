@@ -18,10 +18,8 @@ foreach ( $packages as $package ) {
 	}
 }
 
-$needs_address = ! $has_any;
-$customer      = WC()->customer;
+$customer = WC()->customer;
 if ( $customer && $customer->get_shipping_country() && ( $customer->get_shipping_postcode() || $customer->get_shipping_city() ) ) {
-	// Address present but no rates — still show empty state message differently.
 	$address_ready = true;
 } else {
 	$address_ready = false;
@@ -46,10 +44,20 @@ if ( $customer && $customer->get_shipping_country() && ( $customer->get_shipping
 		<div class="ssc-choice-list" role="radiogroup" aria-label="<?php esc_attr_e( 'Shipping method', 'shopify-style-checkout' ); ?>">
 			<?php
 			foreach ( $packages as $i => $package ) :
-				$chosen_id = isset( $chosen[ $i ] ) ? $chosen[ $i ] : '';
 				$rates     = $package['rates'];
-				if ( empty( $chosen_id ) && ! empty( $rates ) ) {
-					$chosen_id = current( $rates )->get_id();
+				$chosen_id = isset( $chosen[ $i ] ) ? $chosen[ $i ] : '';
+				if ( ! $chosen_id || ! isset( $rates[ $chosen_id ] ) ) {
+					// Default to cheapest (usually Free Shipping).
+					$cheapest_id   = '';
+					$cheapest_cost = null;
+					foreach ( $rates as $rate_id => $rate ) {
+						$cost = (float) $rate->get_cost() + (float) $rate->get_shipping_tax();
+						if ( null === $cheapest_cost || $cost < $cheapest_cost ) {
+							$cheapest_cost = $cost;
+							$cheapest_id   = $rate_id;
+						}
+					}
+					$chosen_id = $cheapest_id;
 				}
 				foreach ( $rates as $rate_id => $rate ) :
 					$checked = checked( $chosen_id, $rate_id, false );
