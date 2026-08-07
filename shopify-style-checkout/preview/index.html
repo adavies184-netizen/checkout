@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Checkout Preview — Shopify Style Checkout</title>
+	<style>
+		:root {
+			--ssc-accent: #005BD1;
+			--ssc-accent-hover: #004db3;
+			--ssc-bg: #ffffff;
+			--ssc-bg-summary: #fafafa;
+			--ssc-bg-subdued: #f5f5f5;
+			--ssc-border: #dedede;
+			--ssc-border-strong: #d0d0d0;
+			--ssc-text: #000000;
+			--ssc-text-subdued: rgba(0, 0, 0, 0.56);
+			--ssc-radius: 5px;
+			--ssc-radius-lg: 8px;
+			--ssc-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+			--ssc-logo-max: 235px;
+		}
+	</style>
+	<link rel="stylesheet" href="/assets/css/checkout.css" />
+</head>
+<body class="ssc-checkout-body">
+<div class="ssc-shell" id="ssc-shell">
+	<header class="ssc-header">
+		<div class="ssc-header-inner">
+			<a class="ssc-logo-link" href="#">
+				<span class="ssc-logo-text">Your Store Name</span>
+			</a>
+			<a class="ssc-cart-link" href="#" aria-label="Cart">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+					<path d="M6 7h15l-1.5 9h-12z" />
+					<path d="M6 7 5 3H2" />
+					<circle cx="9" cy="20" r="1.25" />
+					<circle cx="18" cy="20" r="1.25" />
+				</svg>
+			</a>
+		</div>
+	</header>
+
+	<button type="button" class="ssc-mobile-summary-toggle" id="ssc-mobile-summary-toggle" aria-expanded="false" aria-controls="ssc-mobile-summary">
+		<span class="ssc-mobile-summary-toggle-left">
+			<span class="ssc-mobile-summary-label">Order summary</span>
+			<svg class="ssc-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+		</span>
+		<span class="ssc-mobile-summary-total" id="ssc-mobile-summary-total"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">$</span>215.94</bdi></span></span>
+	</button>
+	<div class="ssc-mobile-summary" id="ssc-mobile-summary" hidden>
+		<div class="ssc-mobile-summary-inner" id="mobile-summary-mount"></div>
+	</div>
+
+	<div class="ssc-content">
+		<main class="ssc-main">
+			<div class="ssc-main-inner">
+				<section class="ssc-notice-box">
+					<div class="ssc-notice-title">
+						<svg class="ssc-warning-icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path fill="#B98900" d="M10 1.5 18.5 17h-17L10 1.5Zm0 5.2c-.5 0-.8.4-.8.9v4.1c0 .5.3.9.8.9s.8-.4.8-.9V7.6c0-.5-.3-.9-.8-.9Zm0 8.3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+						Customs Duties &amp; Taxes Notice
+					</div>
+					<label class="ssc-checkbox">
+						<input type="checkbox" />
+						<span>I understand that for orders exceeding £135, VAT and local customs duties may be charged by my local customs office upon delivery.</span>
+					</label>
+				</section>
+
+				<section class="ssc-express">
+					<h2 class="ssc-express-title">Express checkout</h2>
+					<div class="ssc-express-buttons">
+						<button type="button" class="ssc-btn" style="background:#ffc439;color:#111;font-weight:700;min-height:48px;border-radius:4px;width:100%;border:0;">PayPal</button>
+					</div>
+					<div class="ssc-or"><span>OR</span></div>
+				</section>
+
+				<form class="ssc-form" id="ssc-checkout-form" onsubmit="return false;">
+					<section class="ssc-section ssc-contact">
+						<div class="ssc-section-head">
+							<h2 class="ssc-section-title">Contact</h2>
+							<a class="ssc-link" href="#">Sign in</a>
+						</div>
+						<div class="ssc-field">
+							<div class="ssc-floating">
+								<input type="email" class="ssc-input" id="billing_email" placeholder=" " />
+								<label for="billing_email">Email</label>
+								<span class="ssc-field-icon ssc-help">?</span>
+							</div>
+						</div>
+						<label class="ssc-checkbox">
+							<input type="checkbox" checked />
+							<span>Email me with news and offers</span>
+						</label>
+					</section>
+
+					<section class="ssc-section ssc-delivery">
+						<h2 class="ssc-section-title">Delivery</h2>
+						<div class="ssc-field">
+							<div class="ssc-floating ssc-select-wrap">
+								<select class="ssc-input ssc-select" id="shipping_country">
+									<option>United Kingdom</option>
+									<option>United States</option>
+								</select>
+								<label for="shipping_country">Country/Region</label>
+							</div>
+						</div>
+						<div class="ssc-field-row">
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input class="ssc-input" id="fn" placeholder=" " />
+									<label for="fn">First name</label>
+								</div>
+							</div>
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input class="ssc-input" id="ln" placeholder=" " />
+									<label for="ln">Last name</label>
+								</div>
+							</div>
+						</div>
+						<div class="ssc-field">
+							<div class="ssc-floating">
+								<input class="ssc-input" id="co" placeholder=" " />
+								<label for="co">Company (optional)</label>
+							</div>
+						</div>
+						<div class="ssc-field">
+							<div class="ssc-floating">
+								<input class="ssc-input" id="ad" placeholder=" " />
+								<label for="ad">Address</label>
+								<span class="ssc-field-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+								</span>
+							</div>
+						</div>
+						<div class="ssc-field">
+							<div class="ssc-floating">
+								<input class="ssc-input" id="ap" placeholder=" " />
+								<label for="ap">Apartment, suite, etc. (optional)</label>
+							</div>
+						</div>
+						<div class="ssc-field-row ssc-city-row no-state">
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input class="ssc-input" id="ci" placeholder=" " />
+									<label for="ci">City</label>
+								</div>
+							</div>
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input class="ssc-input" id="pc" placeholder=" " />
+									<label for="pc">Postcode</label>
+								</div>
+							</div>
+						</div>
+						<div class="ssc-field">
+							<div class="ssc-floating">
+								<input class="ssc-input" id="ph" placeholder=" " />
+								<label for="ph">Phone</label>
+								<span class="ssc-field-icon ssc-help">?</span>
+							</div>
+						</div>
+						<label class="ssc-checkbox"><input type="checkbox" /><span>Save this information for next time</span></label>
+						<label class="ssc-checkbox"><input type="checkbox" /><span>Text me with news and offers</span></label>
+					</section>
+
+					<section class="ssc-section">
+						<h2 class="ssc-section-title">Shipping method</h2>
+						<div class="ssc-shipping-placeholder">Enter your shipping address to view available shipping methods.</div>
+					</section>
+
+					<section class="ssc-section ssc-payment-section">
+						<h2 class="ssc-section-title">Payment</h2>
+						<p class="ssc-section-sub">All transactions are secure and encrypted.</p>
+						<div class="ssc-choice-list ssc-payment-list">
+							<div class="ssc-payment-option is-selected">
+								<label class="ssc-choice ssc-payment-choice">
+									<span class="ssc-choice-control">
+										<input type="radio" name="pm" checked class="ssc-payment-method" />
+										<span class="ssc-radio-ui"></span>
+									</span>
+									<span class="ssc-choice-body"><span class="ssc-choice-label">PayPal</span></span>
+									<span class="ssc-payment-icons"><strong style="color:#003087;font-style:italic;">PayPal</strong></span>
+								</label>
+								<div class="ssc-payment-panel">
+									<div class="ssc-payment-description"><p>You’ll be redirected to PayPal to complete your purchase.</p></div>
+								</div>
+							</div>
+							<div class="ssc-payment-option">
+								<label class="ssc-choice ssc-payment-choice">
+									<span class="ssc-choice-control">
+										<input type="radio" name="pm" class="ssc-payment-method" />
+										<span class="ssc-radio-ui"></span>
+									</span>
+									<span class="ssc-choice-body"><span class="ssc-choice-label">All payment methods (by Paymentwall)</span></span>
+									<span class="ssc-payment-icons" style="gap:6px;font-size:12px;color:#555;">Visa · Mastercard · Amex</span>
+								</label>
+							</div>
+						</div>
+					</section>
+
+					<section class="ssc-section ssc-billing-section">
+						<h2 class="ssc-section-title">Billing address</h2>
+						<div class="ssc-choice-list" id="ssc-billing-choice">
+							<label class="ssc-choice is-selected">
+								<span class="ssc-choice-control">
+									<input type="radio" name="bill" value="1" class="ssc-billing-same" checked />
+									<span class="ssc-radio-ui"></span>
+								</span>
+								<span class="ssc-choice-body"><span class="ssc-choice-label">Same as shipping address</span></span>
+							</label>
+							<label class="ssc-choice">
+								<span class="ssc-choice-control">
+									<input type="radio" name="bill" value="0" class="ssc-billing-same" />
+									<span class="ssc-radio-ui"></span>
+								</span>
+								<span class="ssc-choice-body"><span class="ssc-choice-label">Use a different billing address</span></span>
+							</label>
+						</div>
+					</section>
+
+					<button type="submit" class="ssc-btn ssc-btn-primary ssc-pay-btn">Pay now</button>
+				</form>
+
+				<footer class="ssc-footer">
+					<ul class="ssc-footer-links">
+						<li><a href="#">Refund policy</a></li>
+						<li><a href="#">Shipping</a></li>
+						<li><a href="#">Privacy policy</a></li>
+						<li><a href="#">Terms of service</a></li>
+						<li><a href="#">Contact</a></li>
+					</ul>
+				</footer>
+			</div>
+		</main>
+
+		<aside class="ssc-sidebar">
+			<div class="ssc-sidebar-inner">
+				<div class="ssc-summary" id="summary-desktop">
+					<div class="ssc-line-items">
+						<div class="ssc-line-item">
+							<div class="ssc-line-thumb">
+								<span class="ssc-line-thumb-fallback" style="background:#111;"></span>
+								<span class="ssc-line-qty">1</span>
+							</div>
+							<div class="ssc-line-meta">
+								<div class="ssc-line-name">Pulsar eS FS-1 Gaming Mouse</div>
+							</div>
+							<div class="ssc-line-price">$215.94</div>
+						</div>
+					</div>
+					<div class="ssc-discount-row">
+						<div class="ssc-discount-field">
+							<input type="text" class="ssc-input ssc-coupon-input" placeholder="Gift card or coupon code" />
+							<button type="button" class="ssc-btn ssc-btn-secondary">Apply</button>
+						</div>
+					</div>
+					<div class="ssc-totals">
+						<div class="ssc-total-row"><span>Subtotal</span><span>$215.94</span></div>
+						<div class="ssc-total-row">
+							<span class="ssc-total-label-with-help">Shipping <span class="ssc-help">?</span></span>
+							<span class="ssc-shipping-pending">Enter shipping address</span>
+						</div>
+						<div class="ssc-total-row ssc-total-row-grand">
+							<span class="ssc-grand-label">Total</span>
+							<span class="ssc-grand-value"><span class="ssc-currency-code">USD</span> $215.94</span>
+						</div>
+						<div class="ssc-tax-note">Including $35.99 in taxes</div>
+					</div>
+				</div>
+			</div>
+		</aside>
+	</div>
+</div>
+<script>
+	document.getElementById('mobile-summary-mount').innerHTML = document.getElementById('summary-desktop').outerHTML;
+	var toggle = document.getElementById('ssc-mobile-summary-toggle');
+	var panel = document.getElementById('ssc-mobile-summary');
+	toggle.addEventListener('click', function () {
+		var open = toggle.getAttribute('aria-expanded') === 'true';
+		toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+		panel.hidden = open;
+	});
+	document.querySelectorAll('.ssc-payment-method, .ssc-billing-same').forEach(function (input) {
+		input.addEventListener('change', function () {
+			var list = input.closest('.ssc-choice-list');
+			if (!list) return;
+			list.querySelectorAll('.ssc-choice, .ssc-payment-option').forEach(function (row) {
+				var r = row.querySelector('input[type=radio]');
+				row.classList.toggle('is-selected', r && r.checked);
+			});
+		});
+	});
+</script>
+</body>
+</html>
