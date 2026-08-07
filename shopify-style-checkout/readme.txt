@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, shopify, one-page checkout
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,11 @@ Yes. Available WooCommerce payment gateways are listed in the Payment section an
 Use the `ssc_footer_links` filter to add/remove links.
 
 == Changelog ==
+
+= 1.0.2 =
+* Fix order summary not updating when a paid shipping method is selected
+* Remove broken “?” artifact next to Shipping in the order summary
+* Compatibility fixes for Payment Plugins for PayPal (advanced card fields + buttons)
 
 = 1.0.1 =
 * Fix broken layout caused by WooCommerce core CSS overriding the checkout

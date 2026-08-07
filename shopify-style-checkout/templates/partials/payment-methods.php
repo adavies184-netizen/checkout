@@ -1,6 +1,7 @@
 <?php
 /**
- * Payment gateways list in Shopify style.
+ * Payment gateways — Shopify chrome around WooCommerce-standard markup
+ * so Payment Plugins for PayPal (and similar) can initialize correctly.
  *
  * @package ShopifyStyleCheckout
  */
@@ -21,44 +22,41 @@ if ( empty( $chosen ) || ! isset( $available_gateways[ $chosen ] ) ) {
 	$chosen = key( $available_gateways );
 }
 ?>
-<div class="ssc-choice-list ssc-payment-list" id="ssc-payment-list" role="radiogroup" aria-label="<?php esc_attr_e( 'Payment', 'shopify-style-checkout' ); ?>">
-	<?php foreach ( $available_gateways as $gateway_id => $gateway ) : ?>
-		<?php
-		$selected = ( $chosen === $gateway_id );
-		$icons    = $gateway->get_icon();
-		$has_panel = $gateway->has_fields() || $gateway->get_description();
-		?>
-		<div class="ssc-payment-option <?php echo $selected ? 'is-selected' : ''; ?>" data-gateway="<?php echo esc_attr( $gateway_id ); ?>">
-			<label class="ssc-choice ssc-payment-choice">
-				<span class="ssc-choice-control">
-					<input
-						type="radio"
-						name="payment_method"
-						value="<?php echo esc_attr( $gateway_id ); ?>"
-						class="ssc-payment-method"
-						<?php checked( $selected ); ?>
-					/>
-					<span class="ssc-radio-ui" aria-hidden="true"></span>
-				</span>
-				<span class="ssc-choice-body">
-					<span class="ssc-choice-label"><?php echo esc_html( $gateway->get_title() ); ?></span>
-				</span>
-				<?php if ( $icons ) : ?>
-					<span class="ssc-payment-icons"><?php echo $icons; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+<div id="payment" class="woocommerce-checkout-payment ssc-payment-wrap">
+	<ul class="wc_payment_methods payment_methods methods ssc-choice-list ssc-payment-list" id="ssc-payment-list">
+		<?php foreach ( $available_gateways as $gateway_id => $gateway ) : ?>
+			<?php
+			$selected  = ( $chosen === $gateway_id );
+			$icons     = $gateway->get_icon();
+			$has_panel = $gateway->has_fields() || $gateway->get_description();
+			?>
+			<li class="wc_payment_method payment_method_<?php echo esc_attr( $gateway_id ); ?> ssc-payment-option <?php echo $selected ? 'is-selected' : ''; ?>" data-gateway="<?php echo esc_attr( $gateway_id ); ?>">
+				<label class="ssc-choice ssc-payment-choice" for="payment_method_<?php echo esc_attr( $gateway_id ); ?>">
+					<span class="ssc-choice-control">
+						<input
+							id="payment_method_<?php echo esc_attr( $gateway_id ); ?>"
+							type="radio"
+							class="input-radio ssc-payment-method"
+							name="payment_method"
+							value="<?php echo esc_attr( $gateway_id ); ?>"
+							<?php checked( $selected ); ?>
+							data-order_button_text="<?php echo esc_attr( $gateway->order_button_text ); ?>"
+						/>
+						<span class="ssc-radio-ui" aria-hidden="true"></span>
+					</span>
+					<span class="ssc-choice-body">
+						<span class="ssc-choice-label"><?php echo esc_html( $gateway->get_title() ); ?></span>
+					</span>
+					<?php if ( $icons ) : ?>
+						<span class="ssc-payment-icons"><?php echo $icons; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<?php endif; ?>
+				</label>
+				<?php if ( $has_panel ) : ?>
+					<div class="payment_box payment_method_<?php echo esc_attr( $gateway_id ); ?> ssc-payment-panel" <?php echo $selected ? '' : 'style="display:none;"'; ?>>
+						<?php $gateway->payment_fields(); ?>
+					</div>
 				<?php endif; ?>
-			</label>
-			<?php if ( $has_panel ) : ?>
-				<div class="ssc-payment-panel" <?php echo $selected ? '' : 'hidden'; ?>>
-					<?php if ( $gateway->get_description() ) : ?>
-						<div class="ssc-payment-description"><?php echo wp_kses_post( wpautop( wptexturize( $gateway->get_description() ) ) ); ?></div>
-					<?php endif; ?>
-					<?php if ( $gateway->has_fields() ) : ?>
-						<div class="ssc-payment-fields">
-							<?php $gateway->payment_fields(); ?>
-						</div>
-					<?php endif; ?>
-				</div>
-			<?php endif; ?>
-		</div>
-	<?php endforeach; ?>
+			</li>
+		<?php endforeach; ?>
+	</ul>
 </div>

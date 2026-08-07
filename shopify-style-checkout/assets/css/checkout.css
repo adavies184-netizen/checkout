@@ -519,8 +519,18 @@ body.ssc-checkout-body .ssc-checkbox input {
 body.ssc-checkout-body .ssc-choice-list {
 	border: 1px solid #dedede !important;
 	border-radius: 8px !important;
-	overflow: hidden;
+	overflow: visible !important;
 	background: #fff !important;
+	list-style: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+body.ssc-checkout-body .ssc-payment-list > li.ssc-payment-option,
+body.ssc-checkout-body ul.ssc-payment-list {
+	list-style: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
 }
 
 body.ssc-checkout-body .ssc-choice {
@@ -626,38 +636,112 @@ body.ssc-checkout-body .ssc-payment-icons {
 	margin-left: auto;
 }
 
-body.ssc-checkout-body .ssc-payment-panel {
-	padding: 12px 14px 16px !important;
+body.ssc-checkout-body .ssc-payment-panel,
+body.ssc-checkout-body .payment_box {
+	padding: 14px 16px 18px !important;
 	background: #f5f5f5 !important;
 	border-top: 1px solid #dedede !important;
+	overflow: visible !important;
+	width: 100% !important;
+	float: none !important;
+	box-sizing: border-box !important;
 }
 
-body.ssc-checkout-body .ssc-payment-panel[hidden] {
-	display: none !important;
-}
-
+/* Do NOT force-hide with [hidden] — gateways toggle via display like core WC */
 body.ssc-checkout-body .ssc-payment-description,
-body.ssc-checkout-body .ssc-payment-description p {
+body.ssc-checkout-body .ssc-payment-description p,
+body.ssc-checkout-body .payment_box > p {
 	color: rgba(0, 0, 0, 0.56) !important;
 	font-size: 14px !important;
-	margin: 0 !important;
+	margin: 0 0 10px !important;
 }
 
-body.ssc-checkout-body .ssc-payment-fields .form-row {
+body.ssc-checkout-body .ssc-payment-fields .form-row,
+body.ssc-checkout-body .payment_box .form-row {
 	margin: 0 0 10px !important;
 	padding: 0 !important;
 	width: 100% !important;
 	float: none !important;
 }
 
-body.ssc-checkout-body .ssc-payment-fields input.input-text,
-body.ssc-checkout-body .ssc-payment-fields select {
+/* -------- Payment Plugins for PayPal / hosted fields -------- */
+body.ssc-checkout-body .payment_box .wc-ppcp-card-payment-form,
+body.ssc-checkout-body .payment_box .wc-ppcp_card-payment-method__container,
+body.ssc-checkout-body .payment_box .ppcp-card-fields--container,
+body.ssc-checkout-body .payment_box .paypal-buttons,
+body.ssc-checkout-body .payment_box iframe,
+body.ssc-checkout-body .payment_box [id^="ppcp-card-"] {
+	max-width: 100% !important;
 	width: 100% !important;
-	min-height: 44px !important;
+	overflow: visible !important;
+	position: relative !important;
+	float: none !important;
+}
+
+body.ssc-checkout-body .payment_box .ppcp-card-field--container {
+	margin: 0 0 12px !important;
+	padding: 0 !important;
+	background: #fff !important;
 	border: 1px solid #d0d0d0 !important;
 	border-radius: 5px !important;
+	min-height: 48px !important;
 	padding: 8px 10px !important;
-	background: #fff !important;
+}
+
+body.ssc-checkout-body .payment_box .ppcp-card-field--label,
+body.ssc-checkout-body .payment_box label.ppcp-card-field--label {
+	position: static !important;
+	display: block !important;
+	transform: none !important;
+	font-size: 12px !important;
+	color: rgba(0, 0, 0, 0.56) !important;
+	margin: 0 0 4px !important;
+	pointer-events: auto !important;
+	left: auto !important;
+	top: auto !important;
+}
+
+body.ssc-checkout-body .payment_box #ppcp-card-number,
+body.ssc-checkout-body .payment_box #ppcp-card-exp,
+body.ssc-checkout-body .payment_box #ppcp-card-cvv,
+body.ssc-checkout-body .payment_box #ppcp-card-name {
+	min-height: 28px !important;
+	height: auto !important;
+	display: block !important;
+}
+
+body.ssc-checkout-body .payment_box .paypal-buttons,
+body.ssc-checkout-body .payment_box .paypal-buttons-context-iframe {
+	min-height: 45px !important;
+	z-index: 2 !important;
+}
+
+body.ssc-checkout-body .payment_box ul,
+body.ssc-checkout-body .payment_box li {
+	list-style: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+/* Nested radios inside PayPal vault UI — don't restyle as Shopify choices */
+body.ssc-checkout-body .payment_box input[type="radio"] {
+	position: static !important;
+	opacity: 1 !important;
+	width: auto !important;
+	height: auto !important;
+	accent-color: var(--ssc-accent, #005BD1);
+}
+
+body.ssc-checkout-body .payment_box label {
+	position: static !important;
+	transform: none !important;
+	display: inline-flex !important;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px !important;
+	color: #000 !important;
+	pointer-events: auto !important;
+	width: auto !important;
 }
 
 body.ssc-checkout-body .ssc-shipping-placeholder {

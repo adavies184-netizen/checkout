@@ -230,15 +230,25 @@ class SSC_Checkout {
 		$packages = WC()->shipping()->get_packages();
 		$chosen   = WC()->session ? WC()->session->get( 'chosen_shipping_methods', array() ) : array();
 		$has_rate = false;
+		$rate_cost = null;
 
 		foreach ( $packages as $i => $package ) {
-			if ( ! empty( $chosen[ $i ] ) && ! empty( $package['rates'][ $chosen[ $i ] ] ) ) {
-				$has_rate = true;
+			if ( empty( $package['rates'] ) || ! is_array( $package['rates'] ) ) {
+				continue;
+			}
+			$has_rate = true;
+			$rate_id  = isset( $chosen[ $i ] ) ? $chosen[ $i ] : '';
+			if ( $rate_id && isset( $package['rates'][ $rate_id ] ) ) {
+				$rate = $package['rates'][ $rate_id ];
+				$rate_cost = (float) $rate->get_cost() + (float) $rate->get_shipping_tax();
 				break;
 			}
-			if ( ! empty( $package['rates'] ) ) {
-				$has_rate = true;
-				break;
+			// Fall back to first available rate cost if none chosen yet.
+			if ( null === $rate_cost ) {
+				$rate = reset( $package['rates'] );
+				if ( $rate ) {
+					$rate_cost = (float) $rate->get_cost() + (float) $rate->get_shipping_tax();
+				}
 			}
 		}
 
@@ -246,7 +256,12 @@ class SSC_Checkout {
 			return '<span class="ssc-shipping-pending">' . esc_html__( 'Enter shipping address', 'shopify-style-checkout' ) . '</span>';
 		}
 
+		// Prefer cart totals after calculate_totals(); fall back to chosen rate cost.
 		$shipping_total = (float) $cart->get_shipping_total() + (float) $cart->get_shipping_tax();
+		if ( $shipping_total <= 0 && null !== $rate_cost ) {
+			$shipping_total = $rate_cost;
+		}
+
 		if ( $shipping_total <= 0 ) {
 			return esc_html__( 'Free', 'shopify-style-checkout' );
 		}

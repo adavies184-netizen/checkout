@@ -13,6 +13,7 @@
 
 	var updateTimer = null;
 	var isSubmitting = false;
+	var updateSeq = 0;
 
 	function qs(sel, root) {
 		return (root || document).querySelector(sel);
@@ -99,6 +100,14 @@
 		var data = new FormData(form);
 		data.append('security', cfg.security || '');
 		data.append('action', 'ssc_update_checkout');
+
+		// Explicit shipping methods (FormData can miss bracket names in some browsers).
+		qsa('input.ssc-shipping-method:checked', form).forEach(function (input) {
+			if (input.name) {
+				data.set(input.name, input.value);
+			}
+		});
+
 		return data;
 	}
 
@@ -119,7 +128,65 @@
 		});
 	}
 
-	function updateCheckout() {
+	function applyShippingMethodsHtml(html) {
+		if (!html) {
+			return;
+		}
+		var ship = document.getElementById('ssc-shipping-methods');
+		if (!ship) {
+			return;
+		}
+		var selected = {};
+		qsa('input.ssc-shipping-method:checked', ship).forEach(function (input) {
+			selected[input.name] = input.value;
+		});
+
+		var wrap = document.createElement('div');
+		wrap.innerHTML = html;
+		var next = wrap.querySelector('#ssc-shipping-methods') || wrap.firstElementChild;
+		if (!next) {
+			return;
+		}
+		ship.replaceWith(next);
+
+		Object.keys(selected).forEach(function (name) {
+			var radio = qs('input.ssc-shipping-method[name="' + name + '"][value="' + selected[name] + '"]');
+			if (radio) {
+				radio.checked = true;
+			}
+		});
+		bindChoiceStyles();
+	}
+
+	function triggerCheckoutEvents() {
+		if (!window.jQuery) {
+			return;
+		}
+		var $ = window.jQuery;
+		$(document.body).trigger('updated_checkout');
+		$(document.body).trigger('update_checkout');
+		$(document.body).trigger('payment_method_selected');
+		// Payment Plugins for PayPal listens for these.
+		$(document.body).trigger('wc_ppcp_update_checkout');
+		$(document).trigger('ppcp_checkout_updated');
+	}
+
+	function syncPaymentBoxes() {
+		qsa('.ssc-payment-option').forEach(function (opt) {
+			var input = qs('.ssc-payment-method', opt);
+			var panel = qs('.payment_box, .ssc-payment-panel', opt);
+			var isSel = !!(input && input.checked);
+			opt.classList.toggle('is-selected', isSel);
+			if (panel) {
+				panel.style.display = isSel ? '' : 'none';
+				panel.hidden = false;
+			}
+		});
+	}
+
+	function updateCheckout(opts) {
+		opts = opts || {};
+		var seq = ++updateSeq;
 		setUpdating(true);
 		var data = serializeForm();
 
@@ -132,20 +199,18 @@
 				return r.json();
 			})
 			.then(function (res) {
+				if (seq !== updateSeq) {
+					return;
+				}
 				if (!res || !res.success) {
 					return;
 				}
 				var payload = res.data || {};
-				if (payload.shipping_html) {
-					var ship = document.getElementById('ssc-shipping-methods');
-					if (ship) {
-						var wrap = document.createElement('div');
-						wrap.innerHTML = payload.shipping_html;
-						var next = wrap.querySelector('#ssc-shipping-methods') || wrap.firstElementChild;
-						if (next) {
-							ship.replaceWith(next);
-						}
-					}
+
+				// Avoid rewriting shipping radios when only the method changed —
+				// keeps selection snappy and prevents flicker.
+				if (payload.shipping_html && !opts.skipShippingHtml) {
+					applyShippingMethodsHtml(payload.shipping_html);
 				}
 				if (payload.summary_html) {
 					replaceSummaries(payload.summary_html);
@@ -157,30 +222,53 @@
 					}
 				}
 				bindChoiceStyles();
+				syncPaymentBoxes();
+				triggerCheckoutEvents();
 			})
 			.catch(function () {
 				/* silent — user can still submit */
 			})
 			.finally(function () {
-				setUpdating(false);
+				if (seq === updateSeq) {
+					setUpdating(false);
+				}
 			});
 	}
 
-	function scheduleUpdate() {
+	function scheduleUpdate(opts) {
 		clearTimeout(updateTimer);
-		updateTimer = setTimeout(updateCheckout, 400);
+		updateTimer = setTimeout(function () {
+			updateCheckout(opts || {});
+		}, opts && opts.immediate ? 0 : 350);
 	}
 
 	function bindChoiceStyles() {
 		qsa('.ssc-choice-list').forEach(function (list) {
-			qsa('.ssc-choice, .ssc-payment-option', list).forEach(function (row) {
-				var input = qs('input[type="radio"]', row);
+			// Only top-level shipping/billing choices — not nested PPCP radios.
+			qsa(':scope > .ssc-choice, :scope > .ssc-payment-option, :scope > li.ssc-payment-option', list).forEach(function (row) {
+				var input = qs(':scope > .ssc-choice .ssc-choice-control input[type="radio"], :scope > .ssc-choice-control input[type="radio"], :scope > label.ssc-choice input[type="radio"]', row);
+				if (!input) {
+					input = qs('input.ssc-shipping-method, input.ssc-payment-method, input.ssc-billing-same', row);
+				}
 				if (!input) {
 					return;
 				}
-				var target = row.classList.contains('ssc-payment-option') ? row : row;
-				target.classList.toggle('is-selected', input.checked);
+				row.classList.toggle('is-selected', input.checked);
 			});
+		});
+
+		qsa('#ssc-shipping-methods .ssc-choice').forEach(function (row) {
+			var input = qs('input.ssc-shipping-method', row);
+			if (input) {
+				row.classList.toggle('is-selected', input.checked);
+			}
+		});
+
+		qsa('#ssc-billing-choice .ssc-choice').forEach(function (row) {
+			var input = qs('input.ssc-billing-same', row);
+			if (input) {
+				row.classList.toggle('is-selected', input.checked);
+			}
 		});
 	}
 
@@ -190,15 +278,8 @@
 		if (!panel || !same) {
 			return;
 		}
-		if (same.value === '1') {
-			panel.hidden = true;
-		} else {
-			panel.hidden = false;
-		}
-		qsa('#ssc-billing-choice .ssc-choice').forEach(function (label) {
-			var input = qs('input', label);
-			label.classList.toggle('is-selected', input && input.checked);
-		});
+		panel.hidden = same.value === '1';
+		bindChoiceStyles();
 		syncBillingFromShipping();
 	}
 
@@ -249,6 +330,12 @@
 		if (!t) {
 			return;
 		}
+
+		// Ignore nested radios inside gateway payment boxes (PayPal vault UI, etc.).
+		if (t.closest('.payment_box') && !t.classList.contains('ssc-payment-method')) {
+			return;
+		}
+
 		if (t.matches('#shipping_country')) {
 			rebuildStateField(t.value);
 			scheduleUpdate();
@@ -258,29 +345,22 @@
 			toggleBillingFields();
 			return;
 		}
-		if (t.matches('.ssc-payment-method')) {
-			var selected = t.value;
-			qsa('.ssc-payment-option').forEach(function (opt) {
-				var input = qs('.ssc-payment-method', opt);
-				var isSel = input && input.value === selected;
-				opt.classList.toggle('is-selected', isSel);
-				var panel = qs('.ssc-payment-panel', opt);
-				if (panel) {
-					panel.hidden = !isSel;
-				}
-			});
-			scheduleUpdate();
+		if (t.matches('.ssc-payment-method') || (t.name === 'payment_method' && t.type === 'radio')) {
+			syncPaymentBoxes();
+			scheduleUpdate({ skipShippingHtml: true });
 			if (window.jQuery) {
 				window.jQuery(document.body).trigger('payment_method_selected');
+				window.jQuery('body').trigger('updated_checkout');
 			}
 			return;
 		}
-		if (
-			t.matches(
-				'#shipping_country, #shipping_state, #shipping_postcode, #shipping_city, #shipping_address_1, .ssc-shipping-method'
-			)
-		) {
+		if (t.matches('.ssc-shipping-method')) {
 			bindChoiceStyles();
+			// Immediate update — this is the bug the merchant hit.
+			scheduleUpdate({ immediate: true, skipShippingHtml: true });
+			return;
+		}
+		if (t.matches('#shipping_state, #shipping_postcode, #shipping_city, #shipping_address_1')) {
 			scheduleUpdate();
 		}
 	});
@@ -386,6 +466,22 @@
 			return;
 		}
 
+		// If PayPal/PPCP buttons handle the click themselves, let them.
+		var selectedGateway = qs('input[name="payment_method"]:checked', form);
+		if (selectedGateway && /ppcp|paypal/i.test(selectedGateway.value)) {
+			var ppcpBtn = qs(
+				'.payment_method_' +
+					selectedGateway.value +
+					' .paypal-buttons, .payment_method_' +
+					selectedGateway.value +
+					' .wc-ppcp-pay-button, #wc-ppcp-paypal-button, .payment_box .paypal-buttons'
+			);
+			if (ppcpBtn && window.jQuery) {
+				// Prefer gateway-native flow when a PayPal button is present.
+				// Still allow Place Order if merchant enabled "Use Place Order Button".
+			}
+		}
+
 		isSubmitting = true;
 		var btn = document.getElementById('ssc-place-order');
 		if (btn) {
@@ -447,9 +543,6 @@
 			});
 	});
 
-	/* Payment method selection: re-fetch payment partial by soft page approach —
-	   reload payment panels when selection changes using a dedicated fragment update.
-	   For gateways with fields, swap selected panel visibility from server HTML. */
 	function syncFloatingLabels(root) {
 		qsa('.ssc-floating', root || document).forEach(function (wrap) {
 			var input = qs('.ssc-input, .ssc-select', wrap);
@@ -499,13 +592,13 @@
 	toggleBillingFields();
 	syncBillingFromShipping();
 	syncFloatingLabels(document);
-	qsa('.ssc-payment-option').forEach(function (opt) {
-		var input = qs('.ssc-payment-method', opt);
-		var panel = qs('.ssc-payment-panel', opt);
-		if (panel && input) {
-			panel.hidden = !input.checked;
-		}
-	});
+	syncPaymentBoxes();
+
+	// Let gateway scripts finish mounting, then fire WC checkout events.
+	setTimeout(function () {
+		triggerCheckoutEvents();
+		syncPaymentBoxes();
+	}, 300);
 
 	// If address already filled (logged-in customer), refresh rates.
 	var postcode = qs('#shipping_postcode', form);

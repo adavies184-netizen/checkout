@@ -27,8 +27,10 @@ $billing_same = true;
 $footer_links = SSC_Checkout::get_footer_links();
 $summary_data = SSC_Checkout::get_order_summary_data();
 
-$css_url = SSC_PLUGIN_URL . 'assets/css/checkout.css';
-$js_url  = SSC_PLUGIN_URL . 'assets/js/checkout.js';
+$css_url      = SSC_PLUGIN_URL . 'assets/css/checkout.css';
+$js_url       = SSC_PLUGIN_URL . 'assets/js/checkout.js';
+$ssc_css_path = SSC_PLUGIN_DIR . 'assets/css/checkout.css';
+$ssc_js_path  = SSC_PLUGIN_DIR . 'assets/js/checkout.js';
 
 // Payment gateway scripts (Stripe, PayPal, etc.).
 $gateways = WC()->payment_gateways()->get_available_payment_gateways();
@@ -71,13 +73,22 @@ wp_enqueue_script( 'wc-address-i18n' );
 	</style>
 	<?php
 	// Do NOT load woocommerce-general / layout — they break floating labels and the grid.
-	// Select2 is optional for gateway fields only.
-	if ( wp_style_is( 'select2', 'registered' ) || wp_style_is( 'select2', 'enqueued' ) ) {
-		wp_print_styles( 'select2' );
+	// Print gateway styles (PayPal Payment Plugins, Stripe, etc.) then our CSS on top.
+	$ssc_style_handles = array( 'select2', 'wc-ppcp-checkout-css', 'wc-ppcp-advanced-card-css', 'ppcp-checkout', 'ppcp-advanced-card' );
+	$wp_styles         = wp_styles();
+	foreach ( $wp_styles->queue as $handle ) {
+		if ( preg_match( '/ppcp|paypal|stripe|payment/i', $handle ) ) {
+			$ssc_style_handles[] = $handle;
+		}
+	}
+	$ssc_style_handles = array_unique( $ssc_style_handles );
+	foreach ( $ssc_style_handles as $handle ) {
+		if ( wp_style_is( $handle, 'registered' ) || wp_style_is( $handle, 'enqueued' ) ) {
+			wp_print_styles( $handle );
+		}
 	}
 
 	// Inline checkout CSS last so it always wins over plugin/theme CSS and cannot 404.
-	$ssc_css_path = SSC_PLUGIN_DIR . 'assets/css/checkout.css';
 	if ( is_readable( $ssc_css_path ) ) {
 		echo '<style id="ssc-checkout-css">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		// CSS file is controlled by us; echo raw stylesheet.
@@ -473,7 +484,6 @@ if ( is_readable( $ssc_css_path ) ) {
 	echo "\n</style>\n";
 }
 
-$ssc_js_path = SSC_PLUGIN_DIR . 'assets/js/checkout.js';
 if ( is_readable( $ssc_js_path ) ) {
 	echo '<script id="ssc-checkout-js">' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	echo file_get_contents( $ssc_js_path ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents

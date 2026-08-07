@@ -3,7 +3,7 @@
  * Plugin Name:       Shopify Style Checkout
  * Plugin URI:        https://github.com/adavies184-netizen/checkout
  * Description:       Replaces the WooCommerce checkout (classic shortcode and FSE/block) with a Shopify-style one-page checkout.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Andrew Davies
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SSC_VERSION', '1.0.1' );
+define( 'SSC_VERSION', '1.0.2' );
 define( 'SSC_PLUGIN_FILE', __FILE__ );
 define( 'SSC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SSC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

@@ -82,11 +82,8 @@ $ssc_summary_id = isset( $ssc_summary_id ) ? $ssc_summary_id : 'ssc-order-summar
 			<span><?php echo wp_kses_post( $data['subtotal_html'] ); ?></span>
 		</div>
 		<div class="ssc-total-row">
-			<span class="ssc-total-label-with-help">
-				<?php esc_html_e( 'Shipping', 'shopify-style-checkout' ); ?>
-				<span class="ssc-help" title="<?php esc_attr_e( 'Shipping is calculated once your address is entered.', 'shopify-style-checkout' ); ?>" aria-hidden="true">?</span>
-			</span>
-			<span><?php echo wp_kses_post( $data['shipping_html'] ); ?></span>
+			<span><?php esc_html_e( 'Shipping', 'shopify-style-checkout' ); ?></span>
+			<span class="ssc-shipping-value"><?php echo wp_kses_post( $data['shipping_html'] ); ?></span>
 		</div>
 		<?php if ( $data['discount_html'] ) : ?>
 			<div class="ssc-total-row">

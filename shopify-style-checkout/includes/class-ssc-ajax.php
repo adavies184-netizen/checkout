@@ -45,6 +45,9 @@ class SSC_Ajax {
 			add_action( 'wp_ajax_' . $action, array( $this, str_replace( 'ssc_', 'handle_', $action ) ) );
 			add_action( 'wp_ajax_nopriv_' . $action, array( $this, str_replace( 'ssc_', 'handle_', $action ) ) );
 		}
+
+		// Also expose fragments through WooCommerce's native update_order_review.
+		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_fragments' ), 20 );
 	}
 
 	/**
@@ -58,50 +61,11 @@ class SSC_Ajax {
 	}
 
 	/**
-	 * Update customer address / shipping choice and return fragments.
+	 * Build summary / shipping fragments.
+	 *
+	 * @return array
 	 */
-	public function handle_update_checkout() {
-		$this->verify();
-
-		if ( ! WC()->cart ) {
-			wp_send_json_error( array( 'message' => __( 'Cart unavailable.', 'shopify-style-checkout' ) ) );
-		}
-
-		$posted = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-
-		$country  = isset( $posted['billing_country'] ) ? wc_clean( $posted['billing_country'] ) : '';
-		$state    = isset( $posted['billing_state'] ) ? wc_clean( $posted['billing_state'] ) : '';
-		$postcode = isset( $posted['billing_postcode'] ) ? wc_clean( $posted['billing_postcode'] ) : '';
-		$city     = isset( $posted['billing_city'] ) ? wc_clean( $posted['billing_city'] ) : '';
-		$address  = isset( $posted['billing_address_1'] ) ? wc_clean( $posted['billing_address_1'] ) : '';
-
-		// Prefer shipping address when ship-to-different is used; this UI ships to delivery fields.
-		$ship_country  = isset( $posted['shipping_country'] ) ? wc_clean( $posted['shipping_country'] ) : $country;
-		$ship_state    = isset( $posted['shipping_state'] ) ? wc_clean( $posted['shipping_state'] ) : $state;
-		$ship_postcode = isset( $posted['shipping_postcode'] ) ? wc_clean( $posted['shipping_postcode'] ) : $postcode;
-		$ship_city     = isset( $posted['shipping_city'] ) ? wc_clean( $posted['shipping_city'] ) : $city;
-		$ship_address  = isset( $posted['shipping_address_1'] ) ? wc_clean( $posted['shipping_address_1'] ) : $address;
-
-		if ( WC()->customer ) {
-			WC()->customer->set_billing_location( $country, $state, $postcode, $city );
-			WC()->customer->set_shipping_location( $ship_country, $ship_state, $ship_postcode, $ship_city );
-			WC()->customer->set_billing_address_1( $address );
-			WC()->customer->set_shipping_address_1( $ship_address );
-			WC()->customer->save();
-		}
-
-		if ( ! empty( $posted['shipping_method'] ) && is_array( $posted['shipping_method'] ) ) {
-			$methods = array_map( 'wc_clean', $posted['shipping_method'] );
-			WC()->session->set( 'chosen_shipping_methods', $methods );
-		}
-
-		if ( ! empty( $posted['payment_method'] ) ) {
-			WC()->session->set( 'chosen_payment_method', wc_clean( $posted['payment_method'] ) );
-		}
-
-		WC()->cart->calculate_shipping();
-		WC()->cart->calculate_totals();
-
+	public function build_fragments() {
 		ob_start();
 		include SSC_PLUGIN_DIR . 'templates/partials/shipping-methods.php';
 		$shipping_html = ob_get_clean();
@@ -115,12 +79,130 @@ class SSC_Ajax {
 		include SSC_PLUGIN_DIR . 'templates/partials/order-summary-mobile-total.php';
 		$mobile_total = ob_get_clean();
 
+		return array(
+			'#ssc-shipping-methods'      => $shipping_html,
+			'.ssc-summary'               => $summary_html,
+			'#ssc-mobile-summary-total'  => $mobile_total,
+			'ssc_shipping_html'          => $shipping_html,
+			'ssc_summary_html'           => $summary_html,
+			'ssc_mobile_total'           => $mobile_total,
+			'ssc_totals'                 => SSC_Checkout::get_order_summary_data(),
+		);
+	}
+
+	/**
+	 * Append our fragments onto WC update_order_review responses.
+	 *
+	 * @param array $fragments Existing fragments.
+	 * @return array
+	 */
+	public function add_fragments( $fragments ) {
+		return array_merge( $fragments, $this->build_fragments() );
+	}
+
+	/**
+	 * Apply posted checkout fields to the WC customer/session the same way
+	 * WooCommerce's update_order_review does.
+	 *
+	 * @param array $posted Raw POST data.
+	 */
+	private function apply_posted_checkout_data( $posted ) {
+		$ship_country  = isset( $posted['shipping_country'] ) ? wc_clean( $posted['shipping_country'] ) : ( isset( $posted['s_country'] ) ? wc_clean( $posted['s_country'] ) : '' );
+		$ship_state    = isset( $posted['shipping_state'] ) ? wc_clean( $posted['shipping_state'] ) : ( isset( $posted['s_state'] ) ? wc_clean( $posted['s_state'] ) : '' );
+		$ship_postcode = isset( $posted['shipping_postcode'] ) ? wc_clean( $posted['shipping_postcode'] ) : ( isset( $posted['s_postcode'] ) ? wc_clean( $posted['s_postcode'] ) : '' );
+		$ship_city     = isset( $posted['shipping_city'] ) ? wc_clean( $posted['shipping_city'] ) : ( isset( $posted['s_city'] ) ? wc_clean( $posted['s_city'] ) : '' );
+		$ship_address  = isset( $posted['shipping_address_1'] ) ? wc_clean( $posted['shipping_address_1'] ) : ( isset( $posted['s_address'] ) ? wc_clean( $posted['s_address'] ) : '' );
+		$ship_address2 = isset( $posted['shipping_address_2'] ) ? wc_clean( $posted['shipping_address_2'] ) : ( isset( $posted['s_address_2'] ) ? wc_clean( $posted['s_address_2'] ) : '' );
+
+		$bill_country  = isset( $posted['billing_country'] ) ? wc_clean( $posted['billing_country'] ) : $ship_country;
+		$bill_state    = isset( $posted['billing_state'] ) ? wc_clean( $posted['billing_state'] ) : $ship_state;
+		$bill_postcode = isset( $posted['billing_postcode'] ) ? wc_clean( $posted['billing_postcode'] ) : $ship_postcode;
+		$bill_city     = isset( $posted['billing_city'] ) ? wc_clean( $posted['billing_city'] ) : $ship_city;
+		$bill_address  = isset( $posted['billing_address_1'] ) ? wc_clean( $posted['billing_address_1'] ) : $ship_address;
+		$bill_address2 = isset( $posted['billing_address_2'] ) ? wc_clean( $posted['billing_address_2'] ) : $ship_address2;
+
+		// Chosen shipping method(s) — merge like core WC.
+		$chosen_shipping_methods = WC()->session ? WC()->session->get( 'chosen_shipping_methods' ) : array();
+		if ( ! is_array( $chosen_shipping_methods ) ) {
+			$chosen_shipping_methods = array();
+		}
+		$posted_shipping_methods = array();
+		if ( isset( $posted['shipping_method'] ) ) {
+			$posted_shipping_methods = wc_clean( $posted['shipping_method'] );
+		}
+		if ( is_array( $posted_shipping_methods ) ) {
+			foreach ( $posted_shipping_methods as $i => $value ) {
+				if ( is_string( $value ) && '' !== $value ) {
+					$chosen_shipping_methods[ $i ] = $value;
+				}
+			}
+		}
+		WC()->session->set( 'chosen_shipping_methods', $chosen_shipping_methods );
+
+		if ( ! empty( $posted['payment_method'] ) ) {
+			WC()->session->set( 'chosen_payment_method', wc_clean( $posted['payment_method'] ) );
+		}
+
+		if ( WC()->customer ) {
+			WC()->customer->set_props(
+				array(
+					'billing_country'   => $bill_country ? $bill_country : null,
+					'billing_state'     => $bill_state,
+					'billing_postcode'  => $bill_postcode,
+					'billing_city'      => $bill_city,
+					'billing_address_1' => $bill_address,
+					'billing_address_2' => $bill_address2,
+					'shipping_country'   => $ship_country ? $ship_country : null,
+					'shipping_state'     => $ship_state,
+					'shipping_postcode'  => $ship_postcode,
+					'shipping_city'      => $ship_city,
+					'shipping_address_1' => $ship_address,
+					'shipping_address_2' => $ship_address2,
+				)
+			);
+
+			$has_full = ( $ship_country && $ship_address && ( $ship_postcode || $ship_city ) );
+			WC()->customer->set_calculated_shipping( $has_full );
+			WC()->customer->save();
+		}
+
+		// Recalculate packages against the newly chosen rates.
+		WC()->shipping()->reset_shipping();
+		WC()->cart->calculate_shipping();
+		WC()->cart->calculate_totals();
+	}
+
+	/**
+	 * Update customer address / shipping choice and return fragments.
+	 */
+	public function handle_update_checkout() {
+		$this->verify();
+
+		if ( ! WC()->cart ) {
+			wp_send_json_error( array( 'message' => __( 'Cart unavailable.', 'shopify-style-checkout' ) ) );
+		}
+
+		wc_maybe_define_constant( 'WOOCOMMERCE_CHECKOUT', true );
+
+		$posted = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		/**
+		 * Mirror core hook so shipping/tax plugins can react.
+		 *
+		 * @param string $post_data Serialized-ish payload.
+		 */
+		do_action( 'woocommerce_checkout_update_order_review', http_build_query( $posted ) );
+
+		$this->apply_posted_checkout_data( $posted );
+
+		$fragments = $this->build_fragments();
+
 		wp_send_json_success(
 			array(
-				'shipping_html' => $shipping_html,
-				'summary_html'  => $summary_html,
-				'mobile_total'  => $mobile_total,
-				'totals'        => SSC_Checkout::get_order_summary_data(),
+				'shipping_html' => $fragments['ssc_shipping_html'],
+				'summary_html'  => $fragments['ssc_summary_html'],
+				'mobile_total'  => $fragments['ssc_mobile_total'],
+				'totals'        => $fragments['ssc_totals'],
 			)
 		);
 	}
@@ -147,21 +229,13 @@ class SSC_Ajax {
 		}
 
 		wc_clear_notices();
-
-		$ssc_summary_id = 'ssc-order-summary-ajax';
-		ob_start();
-		include SSC_PLUGIN_DIR . 'templates/partials/order-summary.php';
-		$summary_html = ob_get_clean();
-
-		ob_start();
-		include SSC_PLUGIN_DIR . 'templates/partials/order-summary-mobile-total.php';
-		$mobile_total = ob_get_clean();
+		$fragments = $this->build_fragments();
 
 		wp_send_json_success(
 			array(
 				'message'      => __( 'Coupon applied.', 'shopify-style-checkout' ),
-				'summary_html' => $summary_html,
-				'mobile_total' => $mobile_total,
+				'summary_html' => $fragments['ssc_summary_html'],
+				'mobile_total' => $fragments['ssc_mobile_total'],
 			)
 		);
 	}
@@ -178,19 +252,12 @@ class SSC_Ajax {
 			WC()->cart->calculate_totals();
 		}
 
-		$ssc_summary_id = 'ssc-order-summary-ajax';
-		ob_start();
-		include SSC_PLUGIN_DIR . 'templates/partials/order-summary.php';
-		$summary_html = ob_get_clean();
-
-		ob_start();
-		include SSC_PLUGIN_DIR . 'templates/partials/order-summary-mobile-total.php';
-		$mobile_total = ob_get_clean();
+		$fragments = $this->build_fragments();
 
 		wp_send_json_success(
 			array(
-				'summary_html' => $summary_html,
-				'mobile_total' => $mobile_total,
+				'summary_html' => $fragments['ssc_summary_html'],
+				'mobile_total' => $fragments['ssc_mobile_total'],
 			)
 		);
 	}
