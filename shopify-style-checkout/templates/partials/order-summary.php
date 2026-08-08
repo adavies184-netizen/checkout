@@ -7,9 +7,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$cart  = WC()->cart;
-$items = $cart->get_cart();
-$data  = SSC_Checkout::get_order_summary_data();
+$cart               = WC()->cart;
+$items              = $cart->get_cart();
+$data               = SSC_Checkout::get_order_summary_data();
+$allow_remove_items = (bool) SSC_Settings::instance()->get( 'allow_remove_items', 1 );
 ?>
 <?php
 $ssc_summary_id = isset( $ssc_summary_id ) ? $ssc_summary_id : 'ssc-order-summary-inner';
@@ -22,12 +23,12 @@ $ssc_summary_id = isset( $ssc_summary_id ) ? $ssc_summary_id : 'ssc-order-summar
 			if ( ! $product || ! $product->exists() || $cart_item['quantity'] <= 0 ) {
 				continue;
 			}
-			$thumbnail = $product->get_image( 'woocommerce_thumbnail', array( 'class' => 'ssc-line-thumb-img' ) );
-			$name      = $product->get_name();
-			$qty       = $cart_item['quantity'];
+			$thumbnail  = $product->get_image( 'woocommerce_thumbnail', array( 'class' => 'ssc-line-thumb-img' ) );
+			$name       = $product->get_name();
+			$qty        = $cart_item['quantity'];
 			$line_total = WC()->cart->get_product_subtotal( $product, $cart_item['quantity'] );
 			?>
-			<div class="ssc-line-item">
+			<div class="ssc-line-item" data-cart-key="<?php echo esc_attr( $cart_item_key ); ?>">
 				<div class="ssc-line-thumb">
 					<?php echo $thumbnail ? $thumbnail : '<span class="ssc-line-thumb-fallback"></span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span class="ssc-line-qty" aria-hidden="true"><?php echo esc_html( (string) $qty ); ?></span>
@@ -46,6 +47,16 @@ $ssc_summary_id = isset( $ssc_summary_id ) ? $ssc_summary_id : 'ssc-order-summar
 						echo '</div>';
 					}
 					?>
+					<?php if ( $allow_remove_items ) : ?>
+						<button
+							type="button"
+							class="ssc-remove-item"
+							data-cart-key="<?php echo esc_attr( $cart_item_key ); ?>"
+							aria-label="<?php echo esc_attr( sprintf( /* translators: %s product name */ __( 'Remove %s', 'shopify-style-checkout' ), $name ) ); ?>"
+						>
+							<?php esc_html_e( 'Remove', 'shopify-style-checkout' ); ?>
+						</button>
+					<?php endif; ?>
 				</div>
 				<div class="ssc-line-price"><?php echo wp_kses_post( $line_total ); ?></div>
 			</div>

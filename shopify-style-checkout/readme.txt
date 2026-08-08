@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, shopify, one-page checkout
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,14 @@ Yes. Available WooCommerce payment gateways are listed in the Payment section an
 Use the `ssc_footer_links` filter to add/remove links.
 
 == Changelog ==
+
+= 1.0.6 =
+* Fix email field width so it matches other full-width delivery fields
+* Remove ? / search icons from email, address, and phone fields
+* Settings to show/hide Company and Phone fields
+* Optional removable cart line items in the order summary
+* Stretch shipping method list to the same width as delivery fields
+* Fix payment plugin hosted fields (Stripe/PayPal) so card inputs are clickable and editable
 
 = 1.0.5 =
 * Force Contact email field to full width on desktop

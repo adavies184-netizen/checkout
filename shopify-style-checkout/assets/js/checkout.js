@@ -187,6 +187,9 @@
 		$(document.body).trigger('wc_ppcp_update_checkout');
 		$(document).trigger('ppcp_checkout_updated');
 		$(document.body).trigger('wc-credit-card-form-init');
+		// Help Stripe / Elements remount into visible, interactive containers.
+		$(document.body).trigger('wc-stripe-payment-fields-init');
+		$(document.body).trigger('stripe_checkout_init');
 	}
 
 	function syncPaymentBoxes() {
@@ -608,6 +611,53 @@
 							mt2.innerHTML = res.data.mobile_total;
 						}
 					}
+				});
+			return;
+		}
+
+		var removeItemBtn = e.target.closest('.ssc-remove-item');
+		if (removeItemBtn) {
+			e.preventDefault();
+			var cartKey = removeItemBtn.getAttribute('data-cart-key') || '';
+			if (!cartKey) {
+				return;
+			}
+			removeItemBtn.disabled = true;
+			var body3 = new FormData();
+			body3.append('action', 'ssc_remove_item');
+			body3.append('security', cfg.security || '');
+			body3.append('cart_key', cartKey);
+			fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body3 })
+				.then(function (r) {
+					return r.json();
+				})
+				.then(function (res) {
+					if (!res || !res.success || !res.data) {
+						removeItemBtn.disabled = false;
+						showNotices((res && res.data && res.data.message) || cfg.i18n.genericError, 'error');
+						return;
+					}
+					if (res.data.empty) {
+						window.location = res.data.cart_url || cfg.cartUrl || '/cart/';
+						return;
+					}
+					if (res.data.summary_html) {
+						replaceSummaries(res.data.summary_html);
+					}
+					if (res.data.shipping_html) {
+						applyShippingMethodsHtml(res.data.shipping_html);
+					}
+					if (res.data.mobile_total) {
+						var mt3 = document.getElementById('ssc-mobile-summary-total');
+						if (mt3) {
+							mt3.innerHTML = res.data.mobile_total;
+						}
+					}
+					scheduleUpdate({ immediate: true });
+				})
+				.catch(function () {
+					removeItemBtn.disabled = false;
+					showNotices((cfg.i18n && cfg.i18n.genericError) || 'Something went wrong.', 'error');
 				});
 		}
 	});

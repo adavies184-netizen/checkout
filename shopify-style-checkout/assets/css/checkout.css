@@ -60,18 +60,7 @@ body.ssc-checkout-body img {
 	display: block;
 }
 
-/* Never force layout on payment iframes / hosted fields */
-body.ssc-checkout-body .payment_box iframe,
-body.ssc-checkout-body .paypal-buttons iframe,
-body.ssc-checkout-body iframe[name^="__zoid__"],
-body.ssc-checkout-body iframe[title*="PayPal"],
-body.ssc-checkout-body iframe[title*="card"] {
-	max-width: none;
-	height: auto;
-	display: block;
-	pointer-events: auto !important;
-	visibility: visible !important;
-}
+/* Payment iframes: do NOT force height:auto — that breaks Stripe / hosted fields */
 
 body.ssc-checkout-body button,
 body.ssc-checkout-body input,
@@ -428,13 +417,13 @@ body.ssc-checkout-body .ssc-floating {
 body.ssc-checkout-body .ssc-floating > .ssc-input,
 body.ssc-checkout-body .ssc-floating > .ssc-select {
 	width: 100% !important;
-	max-width: none !important;
+	max-width: 100% !important;
 	appearance: none !important;
 	-webkit-appearance: none !important;
 	background: #fff !important;
 	border: 1px solid #d0d0d0 !important;
 	border-radius: 5px !important;
-	padding: 18px 40px 8px 12px !important;
+	padding: 18px 12px 8px 12px !important;
 	min-height: 52px !important;
 	height: auto !important;
 	font-size: 14px !important;
@@ -443,6 +432,26 @@ body.ssc-checkout-body .ssc-floating > .ssc-select {
 	box-shadow: none !important;
 	float: none !important;
 	display: block !important;
+	box-sizing: border-box !important;
+}
+
+/* Selects keep room for the chevron only */
+body.ssc-checkout-body .ssc-floating > .ssc-select {
+	padding-right: 36px !important;
+}
+
+/* Email must match every other full-width delivery field */
+body.ssc-checkout-body .ssc-field-email,
+body.ssc-checkout-body .ssc-field-email .ssc-floating,
+body.ssc-checkout-body .ssc-field-email .ssc-input,
+body.ssc-checkout-body #billing_email {
+	width: 100% !important;
+	max-width: 100% !important;
+	min-width: 0 !important;
+	flex: none !important;
+	float: none !important;
+	display: block !important;
+	box-sizing: border-box !important;
 }
 
 body.ssc-checkout-body .ssc-floating > .ssc-input:hover,
@@ -602,6 +611,19 @@ body.ssc-checkout-body .ssc-payment-option.is-selected {
 	position: relative;
 	z-index: 1;
 	background: #fff;
+	overflow: visible !important;
+}
+
+/* Keep the radio header from covering hosted card fields below it */
+body.ssc-checkout-body .ssc-payment-option > .ssc-payment-choice {
+	position: relative;
+	z-index: 1;
+}
+
+body.ssc-checkout-body .ssc-payment-option > .payment_box,
+body.ssc-checkout-body .ssc-payment-option > .ssc-payment-panel {
+	position: relative !important;
+	z-index: 3 !important;
 }
 
 body.ssc-checkout-body .ssc-payment-option + .ssc-payment-option {
@@ -680,8 +702,12 @@ body.ssc-checkout-body .payment_box {
 	border-top: 1px solid #dedede !important;
 	overflow: visible !important;
 	width: 100% !important;
+	max-width: 100% !important;
 	float: none !important;
 	box-sizing: border-box !important;
+	position: relative !important;
+	z-index: 2 !important;
+	pointer-events: auto !important;
 }
 
 /* Do NOT force-hide with [hidden] — gateways toggle via display like core WC */
@@ -698,76 +724,132 @@ body.ssc-checkout-body .payment_box .form-row {
 	margin: 0 0 10px !important;
 	padding: 0 !important;
 	width: 100% !important;
-	float: none !important;
-}
-
-/* -------- Payment Plugins for PayPal / hosted fields -------- */
-body.ssc-checkout-body .payment_box .wc-ppcp-card-payment-form,
-body.ssc-checkout-body .payment_box .wc-ppcp_card-payment-method__container,
-body.ssc-checkout-body .payment_box .ppcp-card-fields--container,
-body.ssc-checkout-body .payment_box .paypal-buttons,
-body.ssc-checkout-body .payment_box iframe,
-body.ssc-checkout-body .payment_box [id^="ppcp-card-"] {
 	max-width: 100% !important;
-	width: 100% !important;
-	overflow: visible !important;
-	position: relative !important;
 	float: none !important;
-}
-
-body.ssc-checkout-body .payment_box .ppcp-card-field--container {
-	margin: 0 0 12px !important;
-	padding: 0 !important;
-	background: #fff !important;
-	border: 1px solid #d0d0d0 !important;
-	border-radius: 5px !important;
-	min-height: 48px !important;
-	padding: 8px 10px !important;
-}
-
-body.ssc-checkout-body .payment_box .ppcp-card-field--label,
-body.ssc-checkout-body .payment_box label.ppcp-card-field--label {
-	position: static !important;
-	display: block !important;
-	transform: none !important;
-	font-size: 12px !important;
-	color: rgba(0, 0, 0, 0.56) !important;
-	margin: 0 0 4px !important;
+	position: relative !important;
+	z-index: 2 !important;
 	pointer-events: auto !important;
+}
+
+/*
+ * Payment plugin mount — Stripe Elements / PPCP / hosted fields.
+ * Keep this section lightly styled so iframes stay clickable and editable.
+ */
+body.ssc-checkout-body .payment_box,
+body.ssc-checkout-body .payment_box * {
+	pointer-events: auto !important;
+}
+
+body.ssc-checkout-body .payment_box label {
+	position: static !important;
+	transform: none !important;
+	display: block !important;
+	font-size: 13px !important;
+	color: rgba(0, 0, 0, 0.7) !important;
+	margin: 0 0 6px !important;
+	padding: 0 !important;
+	width: auto !important;
 	left: auto !important;
 	top: auto !important;
+	pointer-events: auto !important;
+	background: transparent !important;
 }
 
-body.ssc-checkout-body .payment_box #ppcp-card-number,
-body.ssc-checkout-body .payment_box #ppcp-card-exp,
-body.ssc-checkout-body .payment_box #ppcp-card-cvv,
-body.ssc-checkout-body .payment_box #ppcp-card-name {
-	min-height: 40px !important;
+body.ssc-checkout-body .payment_box input[type="radio"],
+body.ssc-checkout-body .payment_box input[type="checkbox"] {
+	position: static !important;
+	opacity: 1 !important;
+	width: auto !important;
 	height: auto !important;
-	display: block !important;
-	position: relative !important;
+	accent-color: var(--ssc-accent, #005BD1);
 	pointer-events: auto !important;
 }
 
-/* PayPal hosted card field iframes must remain interactive */
-body.ssc-checkout-body .payment_box [id^="ppcp-card-"] iframe,
-body.ssc-checkout-body .payment_box .ppcp-card-field--container iframe {
+body.ssc-checkout-body .payment_box input[type="text"],
+body.ssc-checkout-body .payment_box input[type="tel"],
+body.ssc-checkout-body .payment_box input[type="email"],
+body.ssc-checkout-body .payment_box select,
+body.ssc-checkout-body .payment_box textarea {
 	width: 100% !important;
-	min-height: 40px !important;
-	height: 40px !important;
-	border: 0 !important;
-	display: block !important;
+	max-width: 100% !important;
+	min-height: 44px !important;
+	padding: 10px 12px !important;
+	border: 1px solid #d0d0d0 !important;
+	border-radius: 5px !important;
+	background: #fff !important;
+	color: #000 !important;
+	font-size: 14px !important;
+	line-height: 1.3 !important;
+	float: none !important;
+	position: relative !important;
+	z-index: 3 !important;
 	pointer-events: auto !important;
 	opacity: 1 !important;
+}
+
+/* Stripe / Elements / PPCP containers */
+body.ssc-checkout-body .payment_box .StripeElement,
+body.ssc-checkout-body .payment_box .wc-stripe-elements-field,
+body.ssc-checkout-body .payment_box .wc-stripe-iban-element-field,
+body.ssc-checkout-body .payment_box .woocommerce-SavedPaymentMethods-tokenInput,
+body.ssc-checkout-body .payment_box .wc-credit-card-form,
+body.ssc-checkout-body .payment_box .form-row-wide,
+body.ssc-checkout-body .payment_box .ppcp-card-field--container,
+body.ssc-checkout-body .payment_box [id^="ppcp-card-"],
+body.ssc-checkout-body .payment_box #stripe-card-element,
+body.ssc-checkout-body .payment_box #stripe-exp-element,
+body.ssc-checkout-body .payment_box #stripe-cvc-element,
+body.ssc-checkout-body .payment_box .Payments-Element,
+body.ssc-checkout-body .payment_box .__PrivateStripeElement {
+	width: 100% !important;
+	max-width: 100% !important;
+	min-height: 44px !important;
 	position: relative !important;
-	visibility: visible !important;
 	z-index: 5 !important;
+	pointer-events: auto !important;
+	opacity: 1 !important;
+	visibility: visible !important;
+	background: #fff !important;
+	border-radius: 5px !important;
+	box-sizing: border-box !important;
+}
+
+body.ssc-checkout-body .payment_box .StripeElement,
+body.ssc-checkout-body .payment_box .wc-stripe-elements-field,
+body.ssc-checkout-body .payment_box .ppcp-card-field--container,
+body.ssc-checkout-body .payment_box #stripe-card-element,
+body.ssc-checkout-body .payment_box #stripe-exp-element,
+body.ssc-checkout-body .payment_box #stripe-cvc-element {
+	border: 1px solid #d0d0d0 !important;
+	padding: 10px 12px !important;
+	margin: 0 0 10px !important;
+}
+
+/* Hosted field iframes — fixed min height, never height:auto */
+body.ssc-checkout-body .payment_box iframe,
+body.ssc-checkout-body .payment_box .StripeElement iframe,
+body.ssc-checkout-body .payment_box .__PrivateStripeElement iframe,
+body.ssc-checkout-body .payment_box .wc-stripe-elements-field iframe,
+body.ssc-checkout-body .payment_box [id^="ppcp-card-"] iframe,
+body.ssc-checkout-body .payment_box .ppcp-card-field--container iframe,
+body.ssc-checkout-body .payment_box .paypal-buttons iframe {
+	display: block !important;
+	width: 100% !important;
+	min-height: 24px !important;
+	border: 0 !important;
+	opacity: 1 !important;
+	visibility: visible !important;
+	pointer-events: auto !important;
+	position: relative !important;
+	z-index: 6 !important;
+	/* Do not set height:auto — Stripe sets an explicit pixel height */
 }
 
 body.ssc-checkout-body .payment_box .paypal-buttons,
 body.ssc-checkout-body .payment_box .paypal-buttons-context-iframe {
 	min-height: 45px !important;
 	z-index: 2 !important;
+	pointer-events: auto !important;
 }
 
 body.ssc-checkout-body .payment_box ul,
@@ -777,25 +859,25 @@ body.ssc-checkout-body .payment_box li {
 	padding: 0 !important;
 }
 
-/* Nested radios inside PayPal vault UI — don't restyle as Shopify choices */
-body.ssc-checkout-body .payment_box input[type="radio"] {
-	position: static !important;
-	opacity: 1 !important;
-	width: auto !important;
-	height: auto !important;
-	accent-color: var(--ssc-accent, #005BD1);
+/* Shipping methods must match delivery field width */
+body.ssc-checkout-body .ssc-shipping-method-section,
+body.ssc-checkout-body #ssc-shipping-methods,
+body.ssc-checkout-body .ssc-shipping-methods,
+body.ssc-checkout-body .ssc-shipping-methods .ssc-choice-list {
+	width: 100% !important;
+	max-width: 100% !important;
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+	box-sizing: border-box !important;
+	float: none !important;
 }
 
-body.ssc-checkout-body .payment_box label {
-	position: static !important;
-	transform: none !important;
-	display: inline-flex !important;
-	align-items: center;
-	gap: 8px;
-	font-size: 14px !important;
-	color: #000 !important;
-	pointer-events: auto !important;
-	width: auto !important;
+body.ssc-checkout-body .ssc-shipping-methods .ssc-choice {
+	width: 100% !important;
+	max-width: 100% !important;
+	box-sizing: border-box !important;
 }
 
 body.ssc-checkout-body .ssc-shipping-placeholder {
@@ -968,6 +1050,30 @@ body.ssc-checkout-body .ssc-line-qty {
 
 body.ssc-checkout-body .ssc-line-name {
 	font-size: 14px !important;
+}
+
+body.ssc-checkout-body .ssc-remove-item {
+	appearance: none !important;
+	border: 0 !important;
+	background: transparent !important;
+	color: var(--ssc-accent, #005BD1) !important;
+	font-size: 12px !important;
+	font-weight: 400 !important;
+	padding: 2px 0 0 !important;
+	margin: 2px 0 0 !important;
+	cursor: pointer;
+	text-decoration: underline !important;
+	box-shadow: none !important;
+	line-height: 1.2 !important;
+}
+
+body.ssc-checkout-body .ssc-remove-item:hover {
+	opacity: 0.8;
+}
+
+body.ssc-checkout-body .ssc-remove-item:disabled {
+	opacity: 0.5;
+	cursor: wait;
 }
 
 body.ssc-checkout-body .ssc-line-price {

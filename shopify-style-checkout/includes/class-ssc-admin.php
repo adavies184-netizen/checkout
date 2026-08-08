@@ -101,6 +101,9 @@ class SSC_Admin {
 		$output['enabled']              = ! empty( $input['enabled'] ) ? 1 : 0;
 		$output['show_express']         = ! empty( $input['show_express'] ) ? 1 : 0;
 		$output['show_marketing_optin'] = ! empty( $input['show_marketing_optin'] ) ? 1 : 0;
+		$output['show_company']         = ! empty( $input['show_company'] ) ? 1 : 0;
+		$output['show_phone']           = ! empty( $input['show_phone'] ) ? 1 : 0;
+		$output['allow_remove_items']   = ! empty( $input['allow_remove_items'] ) ? 1 : 0;
 		$output['show_custom_notice']   = ! empty( $input['show_custom_notice'] ) ? 1 : 0;
 		$output['custom_notice_title']  = isset( $input['custom_notice_title'] ) ? sanitize_text_field( $input['custom_notice_title'] ) : $defaults['custom_notice_title'];
 		$output['custom_notice_text']   = isset( $input['custom_notice_text'] ) ? wp_kses_post( $input['custom_notice_text'] ) : '';
@@ -221,6 +224,36 @@ class SSC_Admin {
 							<label>
 								<input type="checkbox" name="<?php echo esc_attr( SSC_Settings::OPTION_KEY ); ?>[show_marketing_optin]" value="1" <?php checked( ! empty( $settings['show_marketing_optin'] ) ); ?> />
 								<?php esc_html_e( 'Show “Email me with news and offers” checkbox', 'shopify-style-checkout' ); ?>
+							</label>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Company field', 'shopify-style-checkout' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( SSC_Settings::OPTION_KEY ); ?>[show_company]" value="1" <?php checked( ! empty( $settings['show_company'] ) ); ?> />
+								<?php esc_html_e( 'Show Company (optional) under Delivery / Billing', 'shopify-style-checkout' ); ?>
+							</label>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Phone field', 'shopify-style-checkout' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( SSC_Settings::OPTION_KEY ); ?>[show_phone]" value="1" <?php checked( ! empty( $settings['show_phone'] ) ); ?> />
+								<?php esc_html_e( 'Show Phone under Delivery', 'shopify-style-checkout' ); ?>
+							</label>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Removable cart items', 'shopify-style-checkout' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( SSC_Settings::OPTION_KEY ); ?>[allow_remove_items]" value="1" <?php checked( ! empty( $settings['allow_remove_items'] ) ); ?> />
+								<?php esc_html_e( 'Let customers remove items from the order summary on checkout', 'shopify-style-checkout' ); ?>
 							</label>
 						</td>
 					</tr>

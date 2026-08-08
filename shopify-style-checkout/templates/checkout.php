@@ -212,10 +212,9 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 								<a class="ssc-link" href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>"><?php esc_html_e( 'Sign in', 'shopify-style-checkout' ); ?></a>
 							<?php endif; ?>
 						</div>
-						<div class="ssc-field">
+						<div class="ssc-field ssc-field-email">
 							<div class="ssc-floating">
 								<input type="email" class="ssc-input" name="billing_email" id="billing_email" autocomplete="email" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_email' ) ); ?>" placeholder=" " required />
-								<span class="ssc-field-icon ssc-help" title="<?php esc_attr_e( 'Order updates will be sent to this email.', 'shopify-style-checkout' ); ?>">?</span>
 								<label for="billing_email"><?php esc_html_e( 'Email', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
@@ -256,19 +255,20 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 							</div>
 						</div>
 
+						<?php if ( $settings->get( 'show_company', 1 ) ) : ?>
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="text" class="ssc-input" name="shipping_company" id="shipping_company" autocomplete="shipping organization" value="<?php echo esc_attr( SSC_Checkout::get_value( 'shipping_company' ) ); ?>" placeholder=" " />
 								<label for="shipping_company"><?php esc_html_e( 'Company (optional)', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
+						<?php else : ?>
+							<input type="hidden" name="shipping_company" id="shipping_company" value="" />
+						<?php endif; ?>
 
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="text" class="ssc-input" name="shipping_address_1" id="shipping_address_1" autocomplete="shipping address-line1" value="<?php echo esc_attr( SSC_Checkout::get_value( 'shipping_address_1' ) ?: SSC_Checkout::get_value( 'billing_address_1' ) ); ?>" placeholder=" " required />
-								<span class="ssc-field-icon" aria-hidden="true">
-									<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-								</span>
 								<label for="shipping_address_1"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
@@ -315,13 +315,16 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 							</div>
 						</div>
 
+						<?php if ( $settings->get( 'show_phone', 1 ) ) : ?>
 						<div class="ssc-field">
 							<div class="ssc-floating">
 								<input type="tel" class="ssc-input" name="billing_phone" id="billing_phone" autocomplete="tel" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_phone' ) ); ?>" placeholder=" " />
-								<span class="ssc-field-icon ssc-help" title="<?php esc_attr_e( 'In case we need to contact you about your order.', 'shopify-style-checkout' ); ?>">?</span>
 								<label for="billing_phone"><?php esc_html_e( 'Phone', 'shopify-style-checkout' ); ?></label>
 							</div>
 						</div>
+						<?php else : ?>
+							<input type="hidden" name="billing_phone" id="billing_phone" value="" />
+						<?php endif; ?>
 
 						<label class="ssc-checkbox" for="ssc_use_different_billing">
 							<input type="checkbox" name="ssc_use_different_billing" id="ssc_use_different_billing" value="1" />
@@ -360,19 +363,20 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 								</div>
 							</div>
 
+							<?php if ( $settings->get( 'show_company', 1 ) ) : ?>
 							<div class="ssc-field">
 								<div class="ssc-floating">
 									<input type="text" class="ssc-input" name="billing_company" id="billing_company" autocomplete="billing organization" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_company' ) ); ?>" placeholder=" " />
 									<label for="billing_company"><?php esc_html_e( 'Company (optional)', 'shopify-style-checkout' ); ?></label>
 								</div>
 							</div>
+							<?php else : ?>
+								<input type="hidden" name="billing_company" id="billing_company" value="" />
+							<?php endif; ?>
 
 							<div class="ssc-field">
 								<div class="ssc-floating">
 									<input type="text" class="ssc-input" name="billing_address_1" id="billing_address_1" autocomplete="billing address-line1" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_address_1' ) ); ?>" placeholder=" " />
-									<span class="ssc-field-icon" aria-hidden="true">
-										<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-									</span>
 									<label for="billing_address_1"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
 								</div>
 							</div>
@@ -476,6 +480,7 @@ echo wp_json_encode(
 		'security'             => wp_create_nonce( 'ssc-checkout' ),
 		'updateOrderReviewNonce' => wp_create_nonce( 'update-order-review' ),
 		'checkoutUrl'          => wc_get_checkout_url(),
+		'cartUrl'              => wc_get_cart_url(),
 		'states'               => $states_map,
 		'i18n'                 => array(
 			'processing'   => __( 'Processing…', 'shopify-style-checkout' ),

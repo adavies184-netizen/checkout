@@ -39,6 +39,7 @@ class SSC_Ajax {
 			'ssc_update_checkout',
 			'ssc_apply_coupon',
 			'ssc_remove_coupon',
+			'ssc_remove_item',
 		);
 
 		foreach ( $actions as $action ) {
@@ -263,6 +264,46 @@ class SSC_Ajax {
 			array(
 				'summary_html' => $fragments['ssc_summary_html'],
 				'mobile_total' => $fragments['ssc_mobile_total'],
+			)
+		);
+	}
+
+	/**
+	 * Remove a cart line item from the order summary.
+	 */
+	public function handle_remove_item() {
+		$this->verify();
+
+		if ( ! SSC_Settings::instance()->get( 'allow_remove_items', 1 ) ) {
+			wp_send_json_error( array( 'message' => __( 'Removing items is disabled.', 'shopify-style-checkout' ) ) );
+		}
+
+		$key = isset( $_POST['cart_key'] ) ? wc_clean( wp_unslash( $_POST['cart_key'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( ! $key || ! WC()->cart || ! isset( WC()->cart->get_cart()[ $key ] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Item could not be removed.', 'shopify-style-checkout' ) ) );
+		}
+
+		WC()->cart->remove_cart_item( $key );
+		WC()->cart->calculate_shipping();
+		WC()->cart->calculate_totals();
+
+		if ( WC()->cart->is_empty() ) {
+			wp_send_json_success(
+				array(
+					'empty'    => true,
+					'cart_url' => wc_get_cart_url(),
+				)
+			);
+		}
+
+		$fragments = $this->build_fragments();
+
+		wp_send_json_success(
+			array(
+				'empty'         => false,
+				'summary_html'  => $fragments['ssc_summary_html'],
+				'shipping_html' => $fragments['ssc_shipping_html'],
+				'mobile_total'  => $fragments['ssc_mobile_total'],
 			)
 		);
 	}
