@@ -23,7 +23,6 @@ if ( ! $default_cc ) {
 	$default_cc = WC()->countries->get_base_country();
 }
 
-$billing_same = true;
 $footer_links = SSC_Checkout::get_footer_links();
 $summary_data = SSC_Checkout::get_order_summary_data();
 
@@ -324,26 +323,97 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 							</div>
 						</div>
 
-						<label class="ssc-checkbox">
-							<input type="checkbox" name="ssc_save_info" value="1" />
-							<span><?php esc_html_e( 'Save this information for next time', 'shopify-style-checkout' ); ?></span>
-						</label>
-						<label class="ssc-checkbox">
-							<input type="checkbox" name="ssc_sms_optin" value="1" />
-							<span><?php esc_html_e( 'Text me with news and offers', 'shopify-style-checkout' ); ?></span>
+						<label class="ssc-checkbox" for="ssc_use_different_billing">
+							<input type="checkbox" name="ssc_use_different_billing" id="ssc_use_different_billing" value="1" />
+							<span><?php esc_html_e( 'Use different billing address', 'shopify-style-checkout' ); ?></span>
 						</label>
 
-						<!-- Mirror shipping into billing (same-as-shipping default). -->
+						<!-- WC expects ship_to_different_address when shipping fields are used. -->
 						<input type="hidden" name="ship_to_different_address" id="ship_to_different_address" value="1" />
-						<input type="hidden" name="billing_country" id="billing_country" value="<?php echo esc_attr( $default_cc ); ?>" />
-						<input type="hidden" name="billing_first_name" id="billing_first_name" value="" />
-						<input type="hidden" name="billing_last_name" id="billing_last_name" value="" />
-						<input type="hidden" name="billing_company" id="billing_company" value="" />
-						<input type="hidden" name="billing_address_1" id="billing_address_1" value="" />
-						<input type="hidden" name="billing_address_2" id="billing_address_2" value="" />
-						<input type="hidden" name="billing_city" id="billing_city" value="" />
-						<input type="hidden" name="billing_state" id="billing_state" value="" />
-						<input type="hidden" name="billing_postcode" id="billing_postcode" value="" />
+
+						<div class="ssc-billing-fields" id="ssc-billing-fields" hidden>
+							<h3 class="ssc-subsection-title"><?php esc_html_e( 'Billing address', 'shopify-style-checkout' ); ?></h3>
+
+							<div class="ssc-field">
+								<div class="ssc-floating ssc-select-wrap">
+									<select class="ssc-input ssc-select" name="billing_country" id="billing_country" autocomplete="billing country">
+										<?php foreach ( $countries as $code => $label ) : ?>
+											<option value="<?php echo esc_attr( $code ); ?>" <?php selected( $default_cc, $code ); ?>><?php echo esc_html( $label ); ?></option>
+										<?php endforeach; ?>
+									</select>
+									<label for="billing_country"><?php esc_html_e( 'Country/Region', 'shopify-style-checkout' ); ?></label>
+								</div>
+							</div>
+
+							<div class="ssc-field-row">
+								<div class="ssc-field">
+									<div class="ssc-floating">
+										<input type="text" class="ssc-input" name="billing_first_name" id="billing_first_name" autocomplete="billing given-name" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_first_name' ) ); ?>" placeholder=" " />
+										<label for="billing_first_name"><?php esc_html_e( 'First name', 'shopify-style-checkout' ); ?></label>
+									</div>
+								</div>
+								<div class="ssc-field">
+									<div class="ssc-floating">
+										<input type="text" class="ssc-input" name="billing_last_name" id="billing_last_name" autocomplete="billing family-name" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_last_name' ) ); ?>" placeholder=" " />
+										<label for="billing_last_name"><?php esc_html_e( 'Last name', 'shopify-style-checkout' ); ?></label>
+									</div>
+								</div>
+							</div>
+
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input type="text" class="ssc-input" name="billing_company" id="billing_company" autocomplete="billing organization" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_company' ) ); ?>" placeholder=" " />
+									<label for="billing_company"><?php esc_html_e( 'Company (optional)', 'shopify-style-checkout' ); ?></label>
+								</div>
+							</div>
+
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input type="text" class="ssc-input" name="billing_address_1" id="billing_address_1" autocomplete="billing address-line1" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_address_1' ) ); ?>" placeholder=" " />
+									<span class="ssc-field-icon" aria-hidden="true">
+										<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.25" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+									</span>
+									<label for="billing_address_1"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
+								</div>
+							</div>
+
+							<div class="ssc-field">
+								<div class="ssc-floating">
+									<input type="text" class="ssc-input" name="billing_address_2" id="billing_address_2" autocomplete="billing address-line2" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_address_2' ) ); ?>" placeholder=" " />
+									<label for="billing_address_2"><?php esc_html_e( 'Apartment, suite, etc. (optional)', 'shopify-style-checkout' ); ?></label>
+								</div>
+							</div>
+
+							<div class="ssc-field-row ssc-city-row <?php echo $has_states ? 'has-state' : 'no-state'; ?>" id="ssc-billing-city-row">
+								<div class="ssc-field">
+									<div class="ssc-floating">
+										<input type="text" class="ssc-input" name="billing_city" id="billing_city" autocomplete="billing address-level2" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_city' ) ); ?>" placeholder=" " />
+										<label for="billing_city"><?php esc_html_e( 'City', 'shopify-style-checkout' ); ?></label>
+									</div>
+								</div>
+								<div class="ssc-field ssc-field-state" id="ssc-billing-state-field" <?php echo $has_states ? '' : 'hidden'; ?>>
+									<div class="ssc-floating ssc-select-wrap" id="ssc-billing-state-wrap">
+										<?php if ( $has_states ) : ?>
+											<select class="ssc-input ssc-select" name="billing_state" id="billing_state" autocomplete="billing address-level1">
+												<option value=""><?php esc_html_e( 'State / Province', 'shopify-style-checkout' ); ?></option>
+												<?php foreach ( $states as $code => $label ) : ?>
+													<option value="<?php echo esc_attr( $code ); ?>" <?php selected( SSC_Checkout::get_value( 'billing_state' ), $code ); ?>><?php echo esc_html( $label ); ?></option>
+												<?php endforeach; ?>
+											</select>
+											<label for="billing_state"><?php esc_html_e( 'State / Province', 'shopify-style-checkout' ); ?></label>
+										<?php else : ?>
+											<input type="hidden" name="billing_state" id="billing_state" value="" />
+										<?php endif; ?>
+									</div>
+								</div>
+								<div class="ssc-field">
+									<div class="ssc-floating">
+										<input type="text" class="ssc-input" name="billing_postcode" id="billing_postcode" autocomplete="billing postal-code" value="<?php echo esc_attr( SSC_Checkout::get_value( 'billing_postcode' ) ); ?>" placeholder=" " />
+										<label for="billing_postcode"><?php esc_html_e( 'Postcode', 'shopify-style-checkout' ); ?></label>
+									</div>
+								</div>
+							</div>
+						</div>
 					</section>
 
 					<section class="ssc-section ssc-shipping-method-section">
@@ -354,83 +424,13 @@ if ( $ssc_show_admin_bar && function_exists( 'wp_admin_bar_render' ) ) {
 					<section class="ssc-section ssc-payment-section">
 						<h2 class="ssc-section-title"><?php esc_html_e( 'Payment', 'shopify-style-checkout' ); ?></h2>
 						<p class="ssc-section-sub"><?php esc_html_e( 'All transactions are secure and encrypted.', 'shopify-style-checkout' ); ?></p>
-						<?php include SSC_PLUGIN_DIR . 'templates/partials/payment-methods.php'; ?>
-					</section>
-
-					<section class="ssc-section ssc-billing-section">
-						<h2 class="ssc-section-title"><?php esc_html_e( 'Billing address', 'shopify-style-checkout' ); ?></h2>
-						<div class="ssc-choice-list" id="ssc-billing-choice">
-							<label class="ssc-choice is-selected">
-								<span class="ssc-choice-control">
-									<input type="radio" name="ssc_billing_same" value="1" class="ssc-billing-same" checked />
-									<span class="ssc-radio-ui" aria-hidden="true"></span>
-								</span>
-								<span class="ssc-choice-body">
-									<span class="ssc-choice-label"><?php esc_html_e( 'Same as shipping address', 'shopify-style-checkout' ); ?></span>
-								</span>
-							</label>
-							<label class="ssc-choice">
-								<span class="ssc-choice-control">
-									<input type="radio" name="ssc_billing_same" value="0" class="ssc-billing-same" />
-									<span class="ssc-radio-ui" aria-hidden="true"></span>
-								</span>
-								<span class="ssc-choice-body">
-									<span class="ssc-choice-label"><?php esc_html_e( 'Use a different billing address', 'shopify-style-checkout' ); ?></span>
-								</span>
-							</label>
-						</div>
-						<div class="ssc-billing-fields" id="ssc-billing-fields" hidden>
-							<div class="ssc-field">
-								<div class="ssc-floating ssc-select-wrap">
-									<select class="ssc-input ssc-select" name="ssc_billing_country_ui" id="ssc_billing_country_ui" autocomplete="billing country">
-										<?php foreach ( $countries as $code => $label ) : ?>
-											<option value="<?php echo esc_attr( $code ); ?>" <?php selected( $default_cc, $code ); ?>><?php echo esc_html( $label ); ?></option>
-										<?php endforeach; ?>
-									</select>
-									<label for="ssc_billing_country_ui"><?php esc_html_e( 'Country/Region', 'shopify-style-checkout' ); ?></label>
-								</div>
-							</div>
-							<div class="ssc-field-row">
-								<div class="ssc-field">
-									<div class="ssc-floating">
-										<input type="text" class="ssc-input" id="ssc_billing_first_name_ui" autocomplete="billing given-name" placeholder=" " />
-										<label for="ssc_billing_first_name_ui"><?php esc_html_e( 'First name', 'shopify-style-checkout' ); ?></label>
-									</div>
-								</div>
-								<div class="ssc-field">
-									<div class="ssc-floating">
-										<input type="text" class="ssc-input" id="ssc_billing_last_name_ui" autocomplete="billing family-name" placeholder=" " />
-										<label for="ssc_billing_last_name_ui"><?php esc_html_e( 'Last name', 'shopify-style-checkout' ); ?></label>
-									</div>
-								</div>
-							</div>
-							<div class="ssc-field">
-								<div class="ssc-floating">
-									<input type="text" class="ssc-input" id="ssc_billing_address_1_ui" autocomplete="billing address-line1" placeholder=" " />
-									<label for="ssc_billing_address_1_ui"><?php esc_html_e( 'Address', 'shopify-style-checkout' ); ?></label>
-								</div>
-							</div>
-							<div class="ssc-field">
-								<div class="ssc-floating">
-									<input type="text" class="ssc-input" id="ssc_billing_address_2_ui" autocomplete="billing address-line2" placeholder=" " />
-									<label for="ssc_billing_address_2_ui"><?php esc_html_e( 'Apartment, suite, etc. (optional)', 'shopify-style-checkout' ); ?></label>
-								</div>
-							</div>
-							<div class="ssc-field-row">
-								<div class="ssc-field">
-									<div class="ssc-floating">
-										<input type="text" class="ssc-input" id="ssc_billing_city_ui" autocomplete="billing address-level2" placeholder=" " />
-										<label for="ssc_billing_city_ui"><?php esc_html_e( 'City', 'shopify-style-checkout' ); ?></label>
-									</div>
-								</div>
-								<div class="ssc-field">
-									<div class="ssc-floating">
-										<input type="text" class="ssc-input" id="ssc_billing_postcode_ui" autocomplete="billing postal-code" placeholder=" " />
-										<label for="ssc_billing_postcode_ui"><?php esc_html_e( 'Postcode', 'shopify-style-checkout' ); ?></label>
-									</div>
-								</div>
-							</div>
-						</div>
+						<?php
+						/**
+						 * Payment plugin mount point.
+						 * Gateways (Stripe, PayPal, etc.) render their own fields / iframes here.
+						 */
+						include SSC_PLUGIN_DIR . 'templates/partials/payment-methods.php';
+						?>
 					</section>
 
 					<?php wp_nonce_field( 'woocommerce-process_checkout', 'woocommerce-process-checkout-nonce' ); ?>

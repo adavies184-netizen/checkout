@@ -4,7 +4,7 @@ Tags: woocommerce, checkout, shopify, one-page checkout
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,14 @@ Yes. Available WooCommerce payment gateways are listed in the Payment section an
 Use the `ssc_footer_links` filter to add/remove links.
 
 == Changelog ==
+
+= 1.0.5 =
+* Force Contact email field to full width on desktop
+* Replace delivery “save info / SMS” checkboxes with “Use different billing address”
+* Move billing fields under Delivery (shown only when that checkbox is checked)
+* Remove separate Billing address radio section below Payment
+* Hide gateway “Place Order” buttons; keep the blue Pay now CTA
+* Treat Payment section as a mount point for payment plugin fields/iframes
 
 = 1.0.4 =
 * Prefer free shipping on first visit and persist the default so summary totals match

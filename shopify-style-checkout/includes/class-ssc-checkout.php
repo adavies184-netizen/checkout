@@ -101,11 +101,11 @@ class SSC_Checkout {
 		if ( ! empty( $_POST['ssc_marketing_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$order->update_meta_data( '_ssc_marketing_optin', 'yes' );
 		}
-		if ( ! empty( $_POST['ssc_sms_optin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$order->update_meta_data( '_ssc_sms_optin', 'yes' );
-		}
 		if ( ! empty( $_POST['ssc_custom_notice_ack'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$order->update_meta_data( '_ssc_custom_notice_ack', 'yes' );
+		}
+		if ( ! empty( $_POST['ssc_use_different_billing'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$order->update_meta_data( '_ssc_use_different_billing', 'yes' );
 		}
 
 		$order->save();

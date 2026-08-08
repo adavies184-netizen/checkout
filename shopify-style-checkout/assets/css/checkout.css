@@ -378,6 +378,24 @@ body.ssc-checkout-body .ssc-field {
 	padding: 0 !important;
 	border: 0 !important;
 	width: 100% !important;
+	max-width: 100% !important;
+	float: none !important;
+	clear: both !important;
+}
+
+/* Force Contact email (and all single fields) full-bleed — defeat WC half-width rules */
+body.ssc-checkout-body .ssc-contact,
+body.ssc-checkout-body .ssc-contact .ssc-field,
+body.ssc-checkout-body .ssc-contact .ssc-floating,
+body.ssc-checkout-body .ssc-delivery > .ssc-field,
+body.ssc-checkout-body .ssc-billing-fields > .ssc-field,
+body.ssc-checkout-body #billing_email,
+body.ssc-checkout-body #billing_email_field,
+body.ssc-checkout-body input.ssc-input[name="billing_email"],
+body.ssc-checkout-body input.ssc-input[type="email"] {
+	width: 100% !important;
+	max-width: 100% !important;
+	flex: 1 1 100% !important;
 	float: none !important;
 }
 
@@ -795,7 +813,50 @@ body.ssc-checkout-body .ssc-field-state[hidden] {
 }
 
 body.ssc-checkout-body .ssc-billing-fields {
-	margin-top: 12px !important;
+	margin-top: 14px !important;
+	padding-top: 4px !important;
+}
+
+body.ssc-checkout-body .ssc-subsection-title {
+	margin: 0 0 10px !important;
+	padding: 0 !important;
+	font-size: 16px !important;
+	font-weight: 500 !important;
+	line-height: 1.2 !important;
+	color: #000 !important;
+	border: 0 !important;
+	background: none !important;
+}
+
+/* Hide gateway / plugin Place Order buttons — we only use the blue Pay now CTA */
+body.ssc-checkout-body #place_order,
+body.ssc-checkout-body button#place_order,
+body.ssc-checkout-body .woocommerce-checkout #payment #place_order,
+body.ssc-checkout-body #payment .place-order,
+body.ssc-checkout-body .place-order,
+body.ssc-checkout-body button.button.alt:not(.ssc-pay-btn),
+body.ssc-checkout-body .wc-ppcp-place-order,
+body.ssc-checkout-body .ppcp-place-order,
+body.ssc-checkout-body button[name="woocommerce_checkout_place_order"]:not(.ssc-pay-btn),
+body.ssc-checkout-body input[name="woocommerce_checkout_place_order"][type="submit"]:not(.ssc-pay-btn) {
+	display: none !important;
+	visibility: hidden !important;
+	height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	border: 0 !important;
+}
+
+/* Payment area is a mount for gateway iframes / fields */
+body.ssc-checkout-body .ssc-payment-wrap,
+body.ssc-checkout-body #payment.ssc-payment-wrap {
+	width: 100% !important;
+	max-width: 100% !important;
+	float: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
 }
 
 /* ---------- Buttons ---------- */

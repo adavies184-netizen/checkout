@@ -52,9 +52,17 @@
 		box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 	}
 
+	function useDifferentBilling() {
+		var cb = document.getElementById('ssc_use_different_billing');
+		return !!(cb && cb.checked);
+	}
+
 	function syncBillingFromShipping() {
-		var same = qs('input[name="ssc_billing_same"]:checked');
-		var useSame = !same || same.value === '1';
+		// When the shopper has not opted into a different billing address,
+		// keep billing_* fields mirrored from shipping.
+		if (useDifferentBilling()) {
+			return;
+		}
 		var map = [
 			['shipping_country', 'billing_country'],
 			['shipping_first_name', 'billing_first_name'],
@@ -66,33 +74,14 @@
 			['shipping_state', 'billing_state'],
 			['shipping_postcode', 'billing_postcode']
 		];
-
-		if (useSame) {
-			map.forEach(function (pair) {
-				var src = qs('[name="' + pair[0] + '"]', form);
-				var dest = qs('[name="' + pair[1] + '"]', form);
-				if (src && dest) {
-					dest.value = src.value;
-				}
-			});
-		} else {
-			var pairs = {
-				ssc_billing_country_ui: 'billing_country',
-				ssc_billing_first_name_ui: 'billing_first_name',
-				ssc_billing_last_name_ui: 'billing_last_name',
-				ssc_billing_address_1_ui: 'billing_address_1',
-				ssc_billing_address_2_ui: 'billing_address_2',
-				ssc_billing_city_ui: 'billing_city',
-				ssc_billing_postcode_ui: 'billing_postcode'
-			};
-			Object.keys(pairs).forEach(function (ui) {
-				var src = document.getElementById(ui);
-				var dest = qs('[name="' + pairs[ui] + '"]', form);
-				if (src && dest) {
-					dest.value = src.value;
-				}
-			});
-		}
+		map.forEach(function (pair) {
+			var src = qs('[name="' + pair[0] + '"]', form);
+			var dest = qs('[name="' + pair[1] + '"]', form);
+			if (src && dest) {
+				dest.value = src.value;
+			}
+		});
+		syncFloatingLabels(document.getElementById('ssc-billing-fields') || form);
 	}
 
 	function val(name) {
@@ -385,23 +374,64 @@
 			}
 		});
 
-		qsa('#ssc-billing-choice .ssc-choice').forEach(function (row) {
-			var input = qs('input.ssc-billing-same', row);
-			if (input) {
-				row.classList.toggle('is-selected', input.checked);
-			}
+	}
+
+	function rebuildBillingStateField(country) {
+		var field = document.getElementById('ssc-billing-state-field');
+		var wrap = document.getElementById('ssc-billing-state-wrap');
+		var row = document.getElementById('ssc-billing-city-row');
+		if (!field || !wrap || !row) {
+			return;
+		}
+		var states = (cfg.states && cfg.states[country]) || {};
+		var keys = states && typeof states === 'object' ? Object.keys(states) : [];
+		if (!keys.length) {
+			field.hidden = true;
+			wrap.innerHTML = '<input type="hidden" name="billing_state" id="billing_state" value="" />';
+			row.classList.remove('has-state');
+			row.classList.add('no-state');
+			return;
+		}
+		field.hidden = false;
+		row.classList.add('has-state');
+		row.classList.remove('no-state');
+		var html =
+			'<select class="ssc-input ssc-select" name="billing_state" id="billing_state" autocomplete="billing address-level1">';
+		html += '<option value="">' + ((cfg.i18n && cfg.i18n.stateLabel) || 'State / Province') + '</option>';
+		keys.forEach(function (code) {
+			html += '<option value="' + code + '">' + states[code] + '</option>';
 		});
+		html +=
+			'</select><label for="billing_state">' +
+			((cfg.i18n && cfg.i18n.stateLabel) || 'State / Province') +
+			'</label>';
+		wrap.innerHTML = html;
+		wrap.classList.add('ssc-select-wrap');
 	}
 
 	function toggleBillingFields() {
-		var same = qs('input[name="ssc_billing_same"]:checked');
 		var panel = document.getElementById('ssc-billing-fields');
-		if (!panel || !same) {
+		var different = useDifferentBilling();
+		if (!panel) {
 			return;
 		}
-		panel.hidden = same.value === '1';
-		bindChoiceStyles();
-		syncBillingFromShipping();
+		panel.hidden = !different;
+		// Only require billing fields when the shopper is entering a different address.
+		qsa(
+			'#billing_country, #billing_first_name, #billing_last_name, #billing_address_1, #billing_city, #billing_postcode',
+			panel
+		).forEach(function (el) {
+			if (different) {
+				el.setAttribute('required', 'required');
+			} else {
+				el.removeAttribute('required');
+			}
+		});
+		if (!different) {
+			syncBillingFromShipping();
+		} else {
+			syncFloatingLabels(panel);
+		}
 	}
 
 	/* Mobile summary toggle */
@@ -459,10 +489,17 @@
 
 		if (t.matches('#shipping_country')) {
 			rebuildStateField(t.value);
+			if (!useDifferentBilling()) {
+				rebuildBillingStateField(t.value);
+			}
 			scheduleUpdate();
 			return;
 		}
-		if (t.matches('.ssc-billing-same')) {
+		if (t.matches('#billing_country')) {
+			rebuildBillingStateField(t.value);
+			return;
+		}
+		if (t.matches('#ssc_use_different_billing')) {
 			toggleBillingFields();
 			return;
 		}
@@ -492,6 +529,9 @@
 			t &&
 			t.matches('#shipping_postcode, #shipping_city, #shipping_address_1, #shipping_first_name, #shipping_last_name')
 		) {
+			if (!useDifferentBilling()) {
+				syncBillingFromShipping();
+			}
 			scheduleUpdate();
 		}
 	});
